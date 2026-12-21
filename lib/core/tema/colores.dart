@@ -1,0 +1,53 @@
+import 'dart:ui';
+
+/// Paleta «Noche al barril» del Figma (sección 0 · Sistema visual).
+///
+/// Los nombres siguen las muestras del Figma. Las variantes con transparencia
+/// usan el mismo canal alfa que el diseño (por ejemplo `#F9731629`).
+abstract final class Colores {
+  // Base
+  static const fondo = Color(0xFF14100E);
+  static const superficie = Color(0xFF211915);
+  static const superficie2 = Color(0xFF2C221C);
+  static const borde = Color(0xFF3D2E25);
+
+  // Texto
+  static const texto = Color(0xFFFFF4E6);
+  static const texto2 = Color(0xFFB9A493);
+
+  /// Texto apagado: pestañas inactivas, ayudas y avisos al pie.
+  static const texto3 = Color(0xFF8A7667);
+
+  /// Texto oscuro sobre botones de color (fuego, dorado).
+  static const tinta = Color(0xFF111111);
+
+  // Marca y estados
+  static const fuego = Color(0xFFF97316);
+  static const brasa = Color(0xFFEA580C);
+  static const dorado = Color(0xFFFBBF24);
+  static const alerta = Color(0xFFEF4444);
+  static const pagado = Color(0xFF22C55E);
+  static const nequi = Color(0xFFDA0081);
+
+  // Botón de Google
+  static const blanco = Color(0xFFFFFFFF);
+  static const textoGoogle = Color(0xFF1F1F1F);
+
+  // Transparencias usadas en el diseño
+  static const fuego12 = Color(0x1FF97316);
+  static const fuego14 = Color(0x24F97316);
+  static const fuego15 = Color(0x26F97316);
+  static const fuego16 = Color(0x29F97316);
+  static const fuego90 = Color(0xE6F97316);
+  static const dorado12 = Color(0x1FFBBF24);
+  static const dorado14 = Color(0x24FBBF24);
+  static const dorado90 = Color(0xE6FBBF24);
+  static const pagado14 = Color(0x2422C55E);
+  static const pagado35 = Color(0x5922C55E);
+
+  /// Fondo oscuro detrás de las hojas inferiores.
+  static const velo = Color(0x9E000000);
+
+  /// Sombra del botón flotante «Nueva orden».
+  static const sombraFuego = Color(0x66FA7317);
+}

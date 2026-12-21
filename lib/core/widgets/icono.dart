@@ -1,0 +1,65 @@
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Íconos del Figma (Lucide), exportados tal cual a `assets/icons`.
+///
+/// Se usan los SVG del diseño y no un paquete de íconos porque el Figma usa
+/// trazos de una versión anterior de Lucide (por ejemplo el gráfico y los
+/// deslizadores): así quedan idénticos.
+enum Icono {
+  back,
+  bag,
+  bike,
+  chart,
+  check,
+  clock,
+  cloud,
+  del,
+  flame,
+  grid,
+  lock,
+  package,
+  phone,
+  pin,
+  plus,
+  sliders,
+  user,
+  wifioff,
+  x;
+
+  String get ruta => 'assets/icons/$name.svg';
+}
+
+/// Dibuja un [Icono] del tamaño y color pedidos.
+///
+/// Es decorativo por defecto (no lo lee TalkBack); pasa [etiqueta] cuando el
+/// ícono va solo, sin texto al lado.
+class IconoSvg extends StatelessWidget {
+  const IconoSvg(
+    this.icono, {
+    super.key,
+    this.tamano = 20,
+    this.color,
+    this.etiqueta,
+  });
+
+  final Icono icono;
+  final double tamano;
+  final Color? color;
+  final String? etiqueta;
+
+  @override
+  Widget build(BuildContext context) {
+    final dibujo = SvgPicture.asset(
+      icono.ruta,
+      width: tamano,
+      height: tamano,
+      colorFilter: color == null
+          ? null
+          : ColorFilter.mode(color!, BlendMode.srcIn),
+      excludeFromSemantics: etiqueta == null,
+      semanticsLabel: etiqueta,
+    );
+    return SizedBox.square(dimension: tamano, child: dibujo);
+  }
+}
