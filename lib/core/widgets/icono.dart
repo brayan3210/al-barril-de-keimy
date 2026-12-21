@@ -16,6 +16,9 @@ enum Icono {
   cloud,
   del,
   flame,
+
+  /// «G» de Google a color: se dibuja sin [IconoSvg.color].
+  google,
   grid,
   lock,
   package,
