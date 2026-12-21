@@ -22,7 +22,7 @@ En español, con prefijo y en presente:
 
 Ejemplo: `feat(mesas): grilla de mesas con estado libre, ocupada y por cobrar`.
 
-Un commit por pantalla o componente; que cada uno compile por sí solo.
+Commits pequeños (una pantalla o un grupo de componentes) y que cada uno compile por sí solo.
 
 ## Cerrar una sección o fase
 
