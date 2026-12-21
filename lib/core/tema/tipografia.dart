@@ -20,12 +20,21 @@ abstract final class Fuentes {
 /// [alto] es el interlineado en píxeles; si se omite se usa el «normal»
 /// de la fuente, igual que `leading-[normal]` en el diseño.
 abstract final class Tipo {
+  /// Sin [alto], Bebas usa 1.2 del tamaño: es el «normal» de Figma (Flutter
+  /// daría 1.3 y todo quedaría más alto que el diseño).
   static TextStyle bebas(
     double tamano, {
     Color color = Colores.texto,
     double tracking = 0,
     double? alto,
-  }) => _estilo(Fuentes.bebas, tamano, FontWeight.w400, color, tracking, alto);
+  }) => _estilo(
+    Fuentes.bebas,
+    tamano,
+    FontWeight.w400,
+    color,
+    tracking,
+    alto ?? tamano * 1.2,
+  );
 
   static TextStyle poppins(
     double tamano, {
