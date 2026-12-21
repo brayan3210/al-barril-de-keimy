@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +31,10 @@ void usarTelefonoFigma(WidgetTester tester, {double alto = 844}) {
   tester.view.padding = const FakeViewPadding(top: 44 * 2);
   tester.view.viewPadding = const FakeViewPadding(top: 44 * 2);
   addTearDown(tester.view.reset);
+  // Las pruebas dibujan las sombras sin desenfoque; para comparar con el
+  // Figma se dibujan como en el celular.
+  debugDisableShadows = false;
+  addTearDown(() => debugDisableShadows = true);
 }
 
 /// Deja que terminen de cargar los SVG (se decodifican fuera del ciclo de
