@@ -1,0 +1,45 @@
+# Plan por secciones y fases
+
+El proyecto avanza en dos tramos:
+
+1. **Secciones de diseño (v0.1 a v0.5).** Cada sección del Figma se pasa a Flutter idéntica, con la navegación del prototipo y datos de muestra. Al final se puede recorrer la app completa en el celular.
+2. **Fases de lógica (v0.6 en adelante).** Se conecta cada pantalla a la base local, la impresora, los pagos y el respaldo, siguiendo el orden del plan del producto. La app se usa en el tráiler desde **v1.0.0**.
+
+Cada sección o fase vive en su rama, se une a `main` con merge `--no-ff` y se etiqueta. Ver [02-flujo-git.md](02-flujo-git.md).
+
+## Tramo 1 · Secciones de diseño
+
+| Versión | Rama | Pantallas del Figma | Hecho cuando |
+| --- | --- | --- | --- |
+| v0.1.0 | `seccion-0/sistema-visual` | Paleta, tipografía, reglas UI, logo, nav inferior | Tema, fuentes, íconos y componentes base listos; la app abre |
+| v0.2.0 | `seccion-1/acceso-y-mesas` | 01 Ingreso con Google · 01b PIN mesero · 02 Mesas · 02b Nueva orden | Se entra, se ve el plano de mesas y se abre la hoja de nueva orden |
+| v0.3.0 | `seccion-2/pedido-y-comanda` | 03 Tomar pedido · 04 Nota para cocina · 05 Revisar orden · 13 Comandas · 14 Imprimir comanda | Ticket de comanda en vista previa de 58 mm |
+| v0.4.0 | `seccion-3/cobro` | 06 Efectivo · 07 Nequi / QR · 08 Pago confirmado · 15 Imprimir recibo | Ticket de recibo en vista previa |
+| v0.5.0 | `seccion-4/administracion` | 09 Ventas · 10 Inventario · 11 Menú y precios · 12 Ajustes · 16 Cerrar caja · 16b Imprimir cierre · 17 Entrada de mercancía | Ticket de cierre en vista previa; prototipo completo navegable |
+
+Los tres tickets de la sección 5 del Figma (comanda, recibo y cierre) se construyen dentro de la sección que los muestra (14, 15 y 16b).
+
+## Tramo 2 · Fases de lógica
+
+Basado en el «Plan de trabajo por fases» del documento del producto.
+
+| Versión | Rama | Qué se hace |
+| --- | --- | --- |
+| v0.6.0 | `fase-1/base-local` | drift + tablas (categoría, producto, receta, insumo, mesa, orden, pago, turno, usuario, ajustes), carga del catálogo, ingreso con Google y PIN |
+| v0.7.0 | `fase-2/pedido-y-comanda` | Pedido real por mesa, envíos parciales a cocina, impresora Bluetooth ESC/POS y comanda impresa |
+| v1.0.0 | `fase-3/cobro` | Efectivo con cambio, Nequi / QR con referencia, pago mixto, recibo impreso y por WhatsApp. **Primer APK para el negocio** |
+| v1.1.0 | `fase-4/panel-del-duenio` | Turnos, cierre de caja, ventas por método y por hora, top de productos, ticket de cierre |
+| v1.2.0 | `fase-5/inventario-y-respaldo` | Insumos, recetas, descuento automático, alertas, entradas; respaldo y restauración en Drive |
+| v1.3.0 | `fase-6/ajuste-en-campo` | Correcciones tras noches reales de servicio, exportar ventas a CSV |
+
+## Decisiones tomadas
+
+- **Un solo celular, todo local.** No hay servidor ni PC. La base SQLite del celular es la única fuente de verdad; Drive solo guarda copias.
+- **Proyecto independiente de FoodTrack:** repositorio, base de datos, marca y diseño propios.
+
+## Pendientes por confirmar con Keimy (del plan)
+
+- Modelo exacto de la impresora térmica.
+- Productos marcados con * en el catálogo.
+- Número Nequi y QR que se mostrarán al cliente.
+- Validar el logo vectorizado contra el letrero.
