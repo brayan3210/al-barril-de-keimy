@@ -37,6 +37,15 @@ Basado en el «Plan de trabajo por fases» del documento del producto.
 - **Un solo celular, todo local.** No hay servidor ni PC. La base SQLite del celular es la única fuente de verdad; Drive solo guarda copias.
 - **Proyecto independiente de FoodTrack:** repositorio, base de datos, marca y diseño propios.
 
+## Preguntas de diseño abiertas
+
+El Figma no define estos casos; se resuelven antes de la fase que los toca:
+
+- **02b con tipo «Mesa»:** la hoja no dice cómo se elige la mesa. Hoy el tipo Mesa muestra cliente y teléfono, y «Crear orden» va a Tomar pedido como en el prototipo.
+- **02b para llevar:** se ocultan dirección y valor del domicilio (solo aplican a domicilios).
+- **01b «Nuevo» mesero:** no tiene destino en el prototipo; los meseros se crean en Ajustes → Usuarios (fase 1).
+- **Nav del mesero:** el Figma solo dibuja la de 5 pestañas; con 2 pestañas se reparten parejas.
+
 ## Pendientes por confirmar con Keimy (del plan)
 
 - Modelo exacto de la impresora térmica.

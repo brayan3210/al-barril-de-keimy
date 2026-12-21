@@ -16,7 +16,7 @@ No hay servidor ni PC. La app corre sola en un Android:
 ```
 
 - La base SQLite es la **única fuente de verdad**. Drive solo guarda copias del archivo (al cerrar caja y con «Respaldar ahora»).
-- Las pantallas nunca leen la base directo: piden los datos a un **repositorio**. Hoy los repositorios devuelven los datos de muestra del Figma; en la fase 1 se cambian por drift sin tocar las pantallas. Si algún día hacen falta dos celulares, se cambia el repositorio por Firestore.
+- Las pantallas nunca leen la base directo. Hoy toman los datos de muestra del Figma de `lib/datos/muestra.dart`; en la fase 1 se cambian por **repositorios** sobre drift y ese archivo se borra. Si algún día hacen falta dos celulares, se cambia el repositorio por Firestore sin tocar las pantallas.
 - Cada ítem de una orden guarda el **precio del momento**, así un cambio de precio no altera reportes pasados.
 
 ## Carpetas
@@ -32,8 +32,9 @@ lib/
     tema/                   colores, tipografía y tema (tokens del Figma)
     formato/                pesos colombianos ($54.000)
     widgets/                componentes compartidos: ícono, logo, botones, nav
-  datos/                    modelos y repositorios (muestra → drift en fase 1)
+  datos/                    modelos y datos de muestra (→ repositorios drift en fase 1)
   pantallas/
+    pagina_pendiente.dart   marcador de pantallas que llegan en otra sección
     sistema_visual/         sección 0 (hoja de referencia)
     acceso_y_mesas/         sección 1
     pedido_y_comanda/       sección 2
