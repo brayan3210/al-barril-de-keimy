@@ -427,4 +427,10 @@ abstract final class Muestra {
     (nombre: 'Carne de res', costo: 28000, unidad: 'kg', cantidad: 10),
     (nombre: 'Pan hamburguesa', costo: 700, unidad: 'und', cantidad: 40),
   ];
+
+  /// Ajustes (12). El correo del Figma se cambia por uno ficticio porque el
+  /// repositorio es público (igual que el número de Nequi).
+  static const correoDuenio = 'keimy@ejemplo.com';
+  static const ultimoRespaldo =
+      'Último: hoy 7:02 p. m. · 1,2 MB · se respalda solo al cerrar caja';
 }

@@ -1,10 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/widgets/nav_inferior.dart';
 import '../pantallas/acceso_y_mesas/pagina_ingreso.dart';
 import '../pantallas/acceso_y_mesas/pagina_mesas.dart';
 import '../pantallas/acceso_y_mesas/pagina_pin.dart';
+import '../pantallas/administracion/pagina_ajustes.dart';
 import '../pantallas/administracion/pagina_cierre_caja.dart';
 import '../pantallas/administracion/pagina_entrada_mercancia.dart';
 import '../pantallas/administracion/pagina_imprimir_cierre.dart';
@@ -136,15 +136,17 @@ GoRouter crearRouter({String? inicio}) {
       ),
       GoRoute(
         path: Rutas.ajustes,
-        pageBuilder: (_, e) => _sinTransicion(
-          e,
-          const PaginaPendiente(
-            numero: '12',
-            titulo: 'Ajustes',
-            seccion: 4,
-            pestana: Pestana.ajustes,
+        pageBuilder: (_, e) => _sinTransicion(e, const PaginaAjustes()),
+        routes: [
+          GoRoute(
+            path: 'menu',
+            builder: (_, _) => const PaginaPendiente(
+              numero: '11',
+              titulo: 'Menú y precios',
+              seccion: 4,
+            ),
           ),
-        ),
+        ],
       ),
     ],
   );
