@@ -41,7 +41,7 @@ class PaginaVentas extends StatelessWidget {
     return MarcoConNav(
       pestana: Pestana.ventas,
       cuerpo: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 114),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 34),
         children: [
           Encabezado(
             contexto: '${Muestra.diaTurno} · turno ${Muestra.horarioTurno}',
