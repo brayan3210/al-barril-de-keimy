@@ -21,12 +21,7 @@ Future<Widget> appEn(
   final sesion = Sesion(await usuarioDemo(s, como));
   // Llave nueva: al volver a montar la app en la misma prueba arranca de
   // cero (otro router y otra sesión).
-  return AppKeimy(
-    key: UniqueKey(),
-    servicios: s,
-    sesion: sesion,
-    inicio: ruta,
-  );
+  return AppKeimy(key: UniqueKey(), servicios: s, sesion: sesion, inicio: ruta);
 }
 
 /// Una sola pantalla con el tema y la sesión, sin router.
