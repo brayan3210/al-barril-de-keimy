@@ -7,10 +7,14 @@ import 'package:al_barril_keimy/pantallas/administracion/pagina_imprimir_cierre.
 import 'package:al_barril_keimy/pantallas/administracion/pagina_inventario.dart';
 import 'package:al_barril_keimy/pantallas/administracion/pagina_menu.dart';
 import 'package:al_barril_keimy/pantallas/administracion/pagina_ventas.dart';
+import 'package:al_barril_keimy/datos/base/base_datos.dart';
+import 'package:al_barril_keimy/datos/repos/repo_ordenes.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ayudas/app_prueba.dart';
+import 'ayudas/demo.dart';
 import 'ayudas/pantalla.dart';
 
 void main() {
@@ -27,9 +31,12 @@ void main() {
       tester,
     ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(await appEn(Rutas.ventas));
+      final s = await serviciosDemo(escena: Escena.cierre);
+      await tester.pumpWidget(await appEn(Rutas.ventas, servicios: s));
+      await tester.pumpAndSettle();
       expect(find.text(r'$1.284.000'), findsOneWidget);
       expect(find.text('+12%'), findsOneWidget);
+      expect(find.text('Pico 8 p. m. · \$318.000'), findsOneWidget);
 
       await tester.tap(find.text('Cerrar caja'));
       await tester.pumpAndSettle();
@@ -38,20 +45,26 @@ void main() {
       await tester.tap(find.text('Cerrar turno e imprimir cierre'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaImprimirCierre), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Atrás'));
-      await tester.pumpAndSettle();
-      expect(find.byType(PaginaCierreCaja), findsOneWidget);
+      expect(await s.ordenes.turnoAbierto(), isNull);
 
-      await tester.tap(find.text('Cerrar turno e imprimir cierre'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Imprimir y respaldar'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaIngreso), findsOneWidget);
+      expect(impresoraDe(s).enviados, hasLength(1));
     });
 
-    testWidgets('la diferencia del cierre sigue al conteo', (tester) async {
+    testWidgets('la diferencia del cierre sigue al conteo y la nota', (
+      tester,
+    ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(await appEn(Rutas.cierreCaja));
+      final s = await serviciosDemo(escena: Escena.cierre);
+      await tester.pumpWidget(
+        await pantallaSola(
+          const PaginaCierreCaja(conteo: conteoDemo, monedas: 10000),
+          servicios: s,
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(find.text(r'Contado $840.000'), findsOneWidget);
       expect(find.text(r'Faltan $2.000 · agrega una nota'), findsOneWidget);
       expect(find.text(r'−$2.000'), findsOneWidget);
@@ -61,6 +74,47 @@ void main() {
       await tester.pump();
       expect(find.text(r'Contado $850.000'), findsOneWidget);
       expect(find.text(r'+$8.000'), findsOneWidget);
+
+      await tester.tap(find.text(r'Sobran $8.000 · agrega una nota'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Propina en caja');
+      await tester.tap(find.text('Guardar nota'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nota: Propina en caja'), findsOneWidget);
+    });
+
+    testWidgets('no se cierra caja con cuentas abiertas', (tester) async {
+      usarTelefonoFigma(tester);
+      // El servicio de las 7:15 tiene mesas abiertas.
+      final s = await serviciosDemo();
+      await (s.db.update(s.db.turnos))
+          .write(const TurnosCompanion(base: Value(100000)));
+      await tester.pumpWidget(await appEn(Rutas.cierreCaja, servicios: s));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerrar turno e imprimir cierre'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('cuentas abiertas'), findsOneWidget);
+      expect(await s.ordenes.turnoAbierto(), isNotNull);
+    });
+
+    testWidgets('la base se registra una sola vez', (tester) async {
+      usarTelefonoFigma(tester);
+      final s = await serviciosDemo();
+      await tester.pumpWidget(await appEn(Rutas.cierreCaja, servicios: s));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Registrar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '80000');
+      await tester.tap(find.text('Registrar base'));
+      await tester.pumpAndSettle();
+      expect(find.text('Registrar'), findsNothing);
+      expect(find.text(r'$80.000'), findsOneWidget);
+      final t = (await s.ordenes.turnoAbierto())!;
+      expect(t.base, 80000);
+      expect(
+        () => s.turnos.registrarBase(t.id, 5000),
+        throwsA(isA<OperacionInvalida>()),
+      );
     });
 
     testWidgets('inventario → entrada de mercancía → guardar', (tester) async {
@@ -131,13 +185,46 @@ void main() {
       );
     }
 
+    testWidgets('09 ventas', (tester) async {
+      usarTelefonoFigma(tester);
+      final s = await serviciosDemo(escena: Escena.cierre);
+      await tester.pumpWidget(await appEn(Rutas.ventas, servicios: s));
+      await tester.pumpAndSettle();
+      await capturar(tester, '09_ventas');
+    });
+
+    testWidgets('16 cerrar caja', (tester) async {
+      usarTelefonoFigma(tester);
+      final s = await serviciosDemo(escena: Escena.cierre);
+      await tester.pumpWidget(
+        await pantallaSola(
+          const PaginaCierreCaja(conteo: conteoDemo, monedas: 10000),
+          servicios: s,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await capturar(tester, '16_cerrar_caja');
+    });
+
+    testWidgets('16b imprimir cierre', (tester) async {
+      usarTelefonoFigma(tester);
+      final s = await serviciosDemo(escena: Escena.cierre);
+      final keimy = (await s.usuarios.duenio())!.id;
+      final t = await s.turnos.cerrar(
+        conteo: conteoDemo,
+        monedas: 10000,
+        nota: '',
+        usuarioId: keimy,
+      );
+      await tester.pumpWidget(await appEn(Rutas.cierreDe(t.id), servicios: s));
+      await tester.pumpAndSettle();
+      await capturar(tester, '16b_imprimir_cierre');
+    });
+
     for (final (ruta, archivo) in [
-      (Rutas.ventas, '09_ventas'),
       (Rutas.inventario, '10_inventario'),
       (Rutas.menu, '11_menu_y_precios'),
       (Rutas.ajustes, '12_ajustes'),
-      (Rutas.cierreCaja, '16_cerrar_caja'),
-      (Rutas.imprimirCierre, '16b_imprimir_cierre'),
       (Rutas.entradaMercancia, '17_entrada_mercancia'),
     ]) {
       testWidgets(archivo.replaceAll('_', ' '), (tester) async {
