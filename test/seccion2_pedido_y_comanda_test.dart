@@ -4,7 +4,6 @@ import 'package:al_barril_keimy/pantallas/pedido_y_comanda/hoja_nota_cocina.dart
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_comandas.dart';
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_revisar_orden.dart';
-import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_tomar_pedido.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
