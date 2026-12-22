@@ -73,6 +73,8 @@ El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 | Pantalla | Toque | Destino |
 | --- | --- | --- |
 | 09 Ventas | Cerrar caja | 16 Cerrar caja |
+| 09 Ventas | Hoy · Semana · Mes · Rango | Cambia el período (Rango abre el calendario) |
+| 09 Ventas | Exportar ventas (CSV) | Menú de compartir de Android |
 | 10 Inventario | Entrada de mercancía | 17 Entrada de mercancía |
 | 11 Menú y precios | Atrás | 12 Ajustes |
 | 12 Ajustes | Menú y precios | 11 Menú y precios |
