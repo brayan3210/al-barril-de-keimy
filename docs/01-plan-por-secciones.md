@@ -100,10 +100,12 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **15 · recibo por WhatsApp:** comparte una imagen del recibo con el menú de Android; el cajero elige WhatsApp y el chat (sin API de pago, como dice el plan).
 - **15 · ícono de «Enviar por WhatsApp»:** el Figma usa el ojo (en 08 usa compartir); se dejó el ojo.
 - **12 · «Usuarios y PIN»:** el Figma dice «Keimy (dueño) · Andrés (mesero)», pero 01b muestra 3 meseros. Con datos reales, la app dice «3 meseros» cuando hay más de uno.
-- **09 · Semana, Mes y Rango:** no tienen diseño; hoy el selector cambia pero los datos siguen siendo los del turno (fase 4).
-- **09 · ventas por hora:** el Figma solo da el valor del pico ($318.000 a las 8 p. m.); las demás barras usan la altura del dibujo hasta tener ventas reales (fase 4).
-- **16 · sobra dinero o cuadra exacto:** el Figma solo dibuja «Faltan $2.000 · agrega una nota». Si sobra, la app dice «Sobran $X · agrega una nota» (texto que no está en el Figma); si cuadra, solo muestra lo contado. El campo para la nota tampoco tiene diseño.
-- **16b · «Imprimir y respaldar» y «Solo respaldar»:** terminan el turno y vuelven a 01 como en el prototipo; imprimir llega en la fase 2 y el respaldo en la fase 5.
+- **09 · Semana, Mes y Rango:** *resuelto en la fase 4:* suman los turnos de los últimos 7 días, del mes o del rango elegido (calendario de Android) y se comparan con el período anterior. «Hoy» es el turno abierto o el último. La bajada sale en rojo con la flecha hacia abajo (el Figma solo dibuja la subida).
+- **09 · ventas por hora:** *resuelto en la fase 4:* barras con lo cobrado en cada hora, en el orden del servicio (después de medianoche va al final).
+- **16 · sobra dinero o cuadra exacto:** si sobra, «Sobran $X · agrega una nota» (no está en el Figma); tocarlo abre la hoja para escribir la nota. Las diferencias no se borran: el ticket lleva la nota o «Sin justificar» (regla de FoodTrack).
+- **16 · base de caja:** si el turno no tiene base, en lugar del valor sale «Registrar»; se registra una sola vez y no tiene valor por defecto (regla de FoodTrack). Sin base no se cierra.
+- **16 · conteo:** arranca en cero; el Figma muestra un conteo de ejemplo.
+- **16b · «Imprimir y respaldar» y «Solo respaldar»:** el turno ya quedó cerrado en 16 («Cerrar turno»); estos botones imprimen y cierran la sesión → 01, como en el prototipo. El respaldo a Drive llega en la fase 5 (hasta entonces el ticket dice «Respaldo Drive pendiente»).
 - **10 · lupa y filtros:** no tienen pantalla ni resultado en el Figma; hoy no hacen nada (fase 5).
 - **10 · color de la barra:** el Figma pinta en rojo «6 und, mín. 6» y en amarillo «12 und, mín. 8». Falta definir la regla (por ejemplo, rojo si está en el mínimo o por debajo, amarillo si está cerca); hoy cada barra usa el largo y el color del dibujo.
 - **17 · total de la factura:** el Figma dice $503.200, pero 24 × $5.200 + 24 × $2.900 + 10 × $28.000 + 40 × $700 = **$502.400**. La app muestra la suma, que se recalcula con cada contador.

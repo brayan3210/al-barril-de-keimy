@@ -82,7 +82,8 @@ El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 | 12 Ajustes | Medios de pago | Medios de pago (sin diseño en el Figma) |
 | 12 Ajustes | Cuenta del dueño | Hoja de sesión |
 | 16 Cerrar caja | Atrás | 09 Ventas |
-| 16 Cerrar caja | Cerrar turno | 16b Imprimir cierre |
-| 16b Imprimir cierre | Atrás | 16 Cerrar caja |
+| 16 Cerrar caja | Cerrar turno | Cierra el turno → 16b Imprimir cierre |
+| 16 Cerrar caja | Registrar (base) · Faltan/Sobran | Hojas «Base de caja» y «Nota del cierre» |
+| 16b Imprimir cierre | Atrás | 09 Ventas (el turno ya quedó cerrado) |
 | 16b Imprimir cierre | Imprimir cierre · Solo pantalla | Cierra la sesión → 01 Ingreso |
 | 17 Entrada de mercancía | Atrás · Guardar entrada | 10 Inventario |
