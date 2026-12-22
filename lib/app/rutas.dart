@@ -5,6 +5,10 @@ import '../core/widgets/nav_inferior.dart';
 import '../pantallas/acceso_y_mesas/pagina_ingreso.dart';
 import '../pantallas/acceso_y_mesas/pagina_mesas.dart';
 import '../pantallas/acceso_y_mesas/pagina_pin.dart';
+import '../pantallas/cobro/pagina_cobrar.dart';
+import '../pantallas/cobro/pagina_imprimir_recibo.dart';
+import '../pantallas/cobro/pagina_pago_registrado.dart';
+import '../pantallas/cobro/pagina_transferencia.dart';
 import '../pantallas/pagina_pendiente.dart';
 import '../pantallas/pedido_y_comanda/pagina_comandas.dart';
 import '../pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
@@ -29,6 +33,9 @@ abstract final class Rutas {
 
   // 3 · Cobro
   static const cobrar = '/cobro'; // 06
+  static const transferencia = '/cobro/transferencia'; // 07
+  static const pagoRegistrado = '/pago'; // 08
+  static const imprimirRecibo = '/recibo'; // 15
 
   // 4 · Administración
   static const ventas = '/ventas'; // 09
@@ -78,8 +85,21 @@ GoRouter crearRouter({String? inicio}) {
       ),
       GoRoute(
         path: Rutas.cobrar,
-        builder: (_, _) =>
-            const PaginaPendiente(numero: '06', titulo: 'Cobrar', seccion: 3),
+        builder: (_, _) => const PaginaCobrar(),
+        routes: [
+          GoRoute(
+            path: 'transferencia',
+            builder: (_, _) => const PaginaTransferencia(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Rutas.pagoRegistrado,
+        builder: (_, _) => const PaginaPagoRegistrado(),
+      ),
+      GoRoute(
+        path: Rutas.imprimirRecibo,
+        builder: (_, _) => const PaginaImprimirRecibo(),
       ),
       GoRoute(
         path: Rutas.ventas,
