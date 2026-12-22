@@ -2,95 +2,14 @@ import '../core/widgets/ticket_termico.dart';
 import 'modelos.dart';
 
 /// Datos de ejemplo del prototipo de Figma para las pantallas que aún no se
-/// conectan a la base (cobro y administración). Se borra cuando la última
+/// conectan a la base (administración). Se borra cuando la última
 /// fase las conecte.
 abstract final class Muestra {
   /// El ticket de comanda del Figma es del 19/12.
   static final turnoAbierto = DateTime(2026, 12, 19, 18, 2);
 
-  /// Orden de la mesa 3 que se cobra en 06, 07, 08 y 15.
-  static final ordenMesa3 = Orden(
-    id: 0,
-    numero: 142,
-    tipo: TipoOrden.mesa,
-    mesa: 3,
-    mesero: 'Andrés',
-    abierta: DateTime(2026, 12, 19, 18, 10),
-    duracion: const Duration(hours: 1, minutes: 5),
-    envios: 2,
-    lineas: const [
-      LineaOrden(
-        itemId: 1,
-        productoId: 2,
-        nombre: 'Picada para 2',
-        precio: 45000,
-      ),
-      LineaOrden(
-        itemId: 2,
-        productoId: 11,
-        nombre: 'Águila',
-        precio: 5000,
-        cantidad: 2,
-      ),
-      LineaOrden(
-        itemId: 3,
-        productoId: 5,
-        nombre: 'Hamburguesa al barril',
-        precio: 18000,
-      ),
-      LineaOrden(
-        itemId: 4,
-        productoId: 19,
-        nombre: 'Coca-Cola 1,5 L',
-        precio: 9000,
-      ),
-    ],
-  );
-
   /// Impresora térmica del prototipo (el modelo real está por confirmar).
   static const impresora = 'PT-210';
-
-  // ── 3 · Cobro ──────────────────────────────────────────────────────────
-
-  /// Número de ejemplo. El Figma trae el número del negocio, pero este
-  /// repositorio es público: el real se escribe en el celular, en Ajustes →
-  /// Medios de pago, y nunca se sube aquí.
-  static const telefonoNegocio = '300 000 0000';
-
-  /// Efectivo que entrega el cliente en el ejemplo del Figma.
-  static const recibidoEfectivo = 100000;
-
-  /// Hora del pago de la mesa 3.
-  static final horaPago = DateTime(2026, 12, 19, 19, 15);
-
-  /// Recibo de la mesa 3, tal cual el Figma (con el teléfono de ejemplo).
-  static const ticketRecibo = [
-    LineaTicket('     Hamburguesas - Picadas'),
-    LineaTicket('  Costillas - Salsas al barril'),
-    LineaTicket('    Domicilios $telefonoNegocio'),
-    LineaTicket('        @albarrildekeimy'),
-    LineaTicket('================================'),
-    LineaTicket('RECIBO #0142          19/12/2026', EstiloTicket.negrita),
-    LineaTicket('Mesa 3 - Andres        7:15 p.m.'),
-    LineaTicket('--------------------------------'),
-    LineaTicket('CANT  DESCRIPCION          VALOR', EstiloTicket.negrita),
-    LineaTicket('1     Picada para 2       45.000'),
-    LineaTicket('2     Aguila              10.000'),
-    LineaTicket('1     Hamburguesa barril  18.000'),
-    LineaTicket('1     Coca-Cola 1,5 L      9.000'),
-    LineaTicket('--------------------------------'),
-    LineaTicket('Subtotal                  82.000'),
-    LineaTicket('TOTAL    \$82.000', EstiloTicket.grande),
-    LineaTicket('--------------------------------'),
-    LineaTicket('Efectivo                 100.000'),
-    LineaTicket('Cambio                    18.000', EstiloTicket.negrita),
-    LineaTicket('================================'),
-    LineaTicket('     Gracias por tu visita!', EstiloTicket.negrita),
-    LineaTicket(' El sabor que se vive al Barril'),
-    LineaTicket.vacia(),
-    LineaTicket(' Comprobante interno de venta.'),
-    LineaTicket('   No es factura electronica.'),
-  ];
 
   // ── 4 · Administración ─────────────────────────────────────────────────
 

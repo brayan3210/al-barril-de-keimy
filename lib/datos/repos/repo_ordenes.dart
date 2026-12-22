@@ -212,6 +212,80 @@ class RepoOrdenes {
     return f == null ? null : _armar(f);
   }
 
+  // ── Pagos ──────────────────────────────────────────────────────────────
+
+  /// Registra un pago. La cuenta se cierra (orden cobrada, mesa libre)
+  /// solo cuando los pagos suman el total; antes queda como abono (pago
+  /// mixto o cuenta dividida). Devuelve `true` si quedó pagada.
+  Future<bool> registrarPago(
+    int ordenId, {
+    required MetodoPago metodo,
+    required int monto,
+    required int usuarioId,
+    int? recibido,
+    String? referencia,
+    String? fotoRuta,
+  }) {
+    return db.transaction(() async {
+      final o = (await orden(ordenId))!;
+      if (o.estado != EstadoOrden.abierta) {
+        throw const OperacionInvalida('Esta cuenta ya está cerrada.');
+      }
+      if (monto <= 0 || monto > o.restante) {
+        throw OperacionInvalida(
+          'El pago debe ser de \$1 a lo que falta (${o.restante}).',
+        );
+      }
+      final turno = await asegurarTurno();
+      final efectivo = metodo == MetodoPago.efectivo;
+      final entregado = recibido ?? monto;
+      final cambio = entregado > monto ? entregado - monto : 0;
+      await db
+          .into(db.pagos)
+          .insert(
+            PagosCompanion.insert(
+              ordenId: ordenId,
+              turnoId: turno.id,
+              metodo: metodo,
+              monto: monto,
+              recibido: Value(efectivo ? entregado : null),
+              cambio: Value(efectivo ? cambio : null),
+              referencia: Value(
+                (referencia == null || referencia.trim().isEmpty)
+                    ? null
+                    : referencia.trim(),
+              ),
+              fotoRuta: Value(fotoRuta),
+              fecha: reloj.ahora(),
+              usuarioId: usuarioId,
+            ),
+          );
+      final pagada = monto == o.restante;
+      await (db.update(db.ordenes)..where((x) => x.id.equals(ordenId))).write(
+        OrdenesCompanion(
+          porCobrar: const Value(true),
+          estado: pagada
+              ? const Value(EstadoOrden.cobrada)
+              : const Value.absent(),
+          cerrada: pagada ? Value(reloj.ahora()) : const Value.absent(),
+        ),
+      );
+      return pagada;
+    });
+  }
+
+  Future<List<Pago>> pagosDe(int ordenId) =>
+      (db.select(db.pagos)
+            ..where((p) => p.ordenId.equals(ordenId))
+            ..orderBy([(p) => OrderingTerm(expression: p.id)]))
+          .get();
+
+  /// Propina voluntaria que se suma al total.
+  Future<void> ponerPropina(int ordenId, int propina) =>
+      (db.update(db.ordenes)..where((o) => o.id.equals(ordenId))).write(
+        OrdenesCompanion(propina: Value(propina)),
+      );
+
   /// El cliente pidió la cuenta: la mesa pasa a «Por cobrar».
   Future<void> marcarPorCobrar(int ordenId) =>
       (db.update(db.ordenes)..where((o) => o.id.equals(ordenId))).write(
@@ -511,12 +585,7 @@ class RepoOrdenes {
       )..where((c) => c.ordenId.equals(f.id))).get())
         c.id: c,
     };
-    final pagado = db.pagos.monto.sum();
-    final suma =
-        await (db.selectOnly(db.pagos)
-              ..addColumns([pagado])
-              ..where(db.pagos.ordenId.equals(f.id)))
-            .getSingle();
+    final pagos = await pagosDe(f.id);
     final mesero = await (db.select(
       db.usuarios,
     )..where((u) => u.id.equals(f.meseroId))).getSingle();
@@ -537,7 +606,9 @@ class RepoOrdenes {
       duracion: fin.difference(f.creada),
       envios: comandas.length,
       lineas: await _lineas(items, comandas),
-      pagado: suma.read(pagado) ?? 0,
+      pagado: pagos.fold(0, (s, p) => s + p.monto),
+      pagos: pagos,
+      cerrada: f.cerrada,
       porCobrar: f.porCobrar,
       estado: f.estado,
     );

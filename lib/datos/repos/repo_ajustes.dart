@@ -17,7 +17,10 @@ abstract final class Clave {
 
   // Medios de pago.
   static const numeroNequi = 'pago.nequi';
-  static const qrRuta = 'pago.qr';
+
+  /// Imágenes de los QR (ruta del archivo en el celular).
+  static const qrNequi = 'pago.qrNequi';
+  static const qrBancolombia = 'pago.qrBancolombia';
   static const referenciaObligatoria = 'pago.referenciaObligatoria';
 
   // Impresora.
@@ -49,7 +52,8 @@ const _porDefecto = <String, String>{
   Clave.numeroMesas: '9',
   Clave.valorDomicilio: '3000',
   Clave.numeroNequi: '',
-  Clave.qrRuta: '',
+  Clave.qrNequi: '',
+  Clave.qrBancolombia: '',
   Clave.referenciaObligatoria: 'false',
   Clave.impresoraDireccion: '',
   Clave.impresoraNombre: '',
