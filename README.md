@@ -36,7 +36,7 @@ Las secciones de diseño usaron **datos de muestra** (los mismos del Figma). La 
 | v0.7.0 | 2 · Pedido y comanda | Pedido real, envíos a cocina, anulaciones e impresora Bluetooth | Lista |
 | v1.0.0 | 3 · Cobro | Efectivo, Nequi/QR, pago mixto, recibo impreso y por WhatsApp | Lista |
 | v1.1.0 | 4 · Panel del dueño | Turnos, ventas, cierre de caja y ticket de cierre | Lista |
-| v1.2.0 | 5 · Inventario y respaldo | Recetas, descuento automático, entradas y respaldo en Drive | Pendiente |
+| v1.2.0 | 5 · Inventario y respaldo | Recetas, descuento automático, entradas y respaldo en Drive | Lista |
 | v1.3.0 | 6 · Ajuste en campo | Exportar ventas a CSV | Pendiente |
 
 Para entrar con Google hay que configurar el ID de cliente una vez: [docs/05-google-y-drive.md](docs/05-google-y-drive.md).

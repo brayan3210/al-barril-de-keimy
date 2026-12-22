@@ -16,7 +16,7 @@ No hay servidor ni PC. La app corre sola en un Android:
 ```
 
 - La base SQLite es la **única fuente de verdad**. Drive solo guarda copias del archivo (al cerrar caja y con «Respaldar ahora»).
-- Las pantallas leen y guardan por **repositorios** (`lib/datos/repos/`), que reciben `Servicios` desde el contexto (`context.servicios`). Las consultas «en vivo» de drift (`watch`) redibujan la pantalla cuando cambia la base. Las pantallas que aún no se conectan siguen con los datos de muestra del Figma (`lib/datos/muestra.dart`), que se borran cuando la última fase las conecte. Si algún día hacen falta dos celulares, se cambian los repositorios por Firestore sin tocar las pantallas.
+- Las pantallas leen y guardan por **repositorios** (`lib/datos/repos/`), que reciben `Servicios` desde el contexto (`context.servicios`). Las consultas «en vivo» de drift (`watch`) redibujan la pantalla cuando cambia la base. Desde la fase 5 todas las pantallas salen de la base; los datos del Figma viven solo en las pruebas (`test/ayudas/demo.dart`). Si algún día hacen falta dos celulares, se cambian los repositorios por Firestore sin tocar las pantallas.
 - Cada ítem de una orden guarda el **precio del momento**, así un cambio de precio no altera reportes pasados.
 - Ventas, pagos, anulaciones y movimientos de inventario **solo se agregan**: no se editan ni se borran; los totales se calculan a partir de ellos.
 - La hora sale de `Reloj` (`servicios.reloj`), nunca de `DateTime.now()` en una pantalla: las pruebas usan un reloj fijo para que las capturas no cambien.
@@ -48,10 +48,11 @@ lib/
   datos/
     base/                   tablas drift, base y carga inicial
     repos/                  repositorios (ajustes, usuarios, …)
-    muestra.dart            datos del Figma para las pantallas aún sin conectar
   servicios/
     cuenta_google.dart      ingreso del dueño y token de Drive
     impresion/              ESC/POS, tickets (comanda, recibo, cierre) e impresora
+    respaldo/               copias en el Drive del dueño (appDataFolder)
+    fotos.dart              cámara y galería (comprobantes, facturas, QR)
 android/app/src/main/kotlin/…/
   ImpresoraBluetooth.kt     conexión Bluetooth clásica con la térmica
   pantallas/

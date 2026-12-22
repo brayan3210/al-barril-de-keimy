@@ -106,14 +106,17 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **16 · base de caja:** si el turno no tiene base, en lugar del valor sale «Registrar»; se registra una sola vez y no tiene valor por defecto (regla de FoodTrack). Sin base no se cierra.
 - **16 · conteo:** arranca en cero; el Figma muestra un conteo de ejemplo.
 - **16b · «Imprimir y respaldar» y «Solo respaldar»:** el turno ya quedó cerrado en 16 («Cerrar turno»); estos botones imprimen y cierran la sesión → 01, como en el prototipo. El respaldo a Drive llega en la fase 5 (hasta entonces el ticket dice «Respaldo Drive pendiente»).
-- **10 · lupa y filtros:** no tienen pantalla ni resultado en el Figma; hoy no hacen nada (fase 5).
-- **10 · color de la barra:** el Figma pinta en rojo «6 und, mín. 6» y en amarillo «12 und, mín. 8». Falta definir la regla (por ejemplo, rojo si está en el mínimo o por debajo, amarillo si está cerca); hoy cada barra usa el largo y el color del dibujo.
+- **10 · lupa y filtros:** *resueltos en la fase 5:* la lupa abre un campo de búsqueda y los filtros (Todo, Bebidas, Insumos, Bajo stock) funcionan.
+- **10 · color y largo de la barra:** *regla definida en la fase 5, sacada del Figma:* roja en el mínimo o por debajo, amarilla hasta 1,5 veces el mínimo y verde por encima. El largo compara lo que hay con cuatro veces el mínimo (coincide con cinco de las ocho barras del Figma; las otras tres cambian unos píxeles).
+- **10 · insumos sin controlar:** los que no tienen mínimo ni existencias (por ejemplo, las bebidas que el negocio aún no cuenta) no salen en la lista hasta que se les pone mínimo o llega una entrada; un botón al final los muestra. Tocar un insumo abre el conteo físico (deja un ajuste registrado) y el mínimo; «Agregar insumo» crea uno nuevo.
 - **17 · total de la factura:** el Figma dice $503.200, pero 24 × $5.200 + 24 × $2.900 + 10 × $28.000 + 40 × $700 = **$502.400**. La app muestra la suma, que se recalcula con cada contador.
-- **17 · agregar producto y foto de la factura:** sin pantalla en el Figma; llegan en la fase 5.
+- **17 · agregar producto y foto de la factura:** *resuelto en la fase 5:* «Agregar producto» elige el insumo y su costo por unidad; tocar un producto cambia su costo; la foto abre la cámara. «Guardar entrada» suma al inventario y guarda el último costo. La pantalla arranca vacía (el Figma muestra una factura de ejemplo).
 - **11 · «Al barril 11»:** el catálogo tiene 10 productos al barril (25 en total, como dice el mismo Figma). La app cuenta desde el catálogo y muestra 10.
-- **11 · categorías, editar precio y agregar producto:** sin pantalla en el Figma; hoy se ve la categoría Cervezas y solo funciona el interruptor de disponible (fase 5).
+- **11 · categorías, precio, recetas y productos nuevos:** *resuelto en las fases 2 y 5:* las categorías cambian la lista, el precio se edita tocándolo, el nombre abre la receta (qué insumos descuenta) y «+» agrega un producto. La tarjeta de receta muestra la receta real del producto (el Figma escribe «1 pan · 150 g carne de res · 1 tajada queso · salsas»; la app pone el nombre de cada insumo y no cuenta las salsas).
+- **Recetas iniciales:** la base nace con las bebidas (1 und cada una), la hamburguesa (receta de ejemplo del Figma), el wrap (1 tortilla), la rellena y la mixta (1 rellena). Las de las picadas y el sándwich están por confirmar con Keimy.
 - **12 · correo del dueño:** el Figma muestra un correo que parece real. Como el repositorio es público, la app usa **keimy@ejemplo.com**; el real llega con el ingreso de Google (fase 1).
-- **12 · opciones sin pantalla:** Probar impresora (fase 2), Medios de pago, Usuarios y PIN, Mesas y Datos del negocio no tienen diseño propio; Respaldar ahora y Restaurar llegan en la fase 5. El detalle de la impresora se corta en el Figma; la app lo termina en «…».
+- **12 · opciones sin pantalla:** *resueltas en las fases 1 a 5* con los componentes de la app: impresora (elegir y probar), medios de pago, usuarios y PIN, mesas, datos del negocio, «Respaldar ahora» y «Restaurar» (lista de respaldos y confirmación). El detalle de la impresora se corta en el Figma; la app lo termina en «…».
+- **02 · «Respaldado»:** el chip sale verde si hubo un respaldo en las últimas 36 horas; si no, dorado con «Sin respaldo».
 
 ## Pendientes por confirmar con Keimy (del plan)
 
