@@ -20,6 +20,7 @@ class CampoTexto extends StatefulWidget {
     this.formatos = const [],
     this.accion = TextInputAction.next,
     this.mayusculas = TextCapitalization.none,
+    this.fondo = Colores.superficie2,
   });
 
   final String etiqueta;
@@ -29,6 +30,9 @@ class CampoTexto extends StatefulWidget {
   final List<TextInputFormatter> formatos;
   final TextInputAction accion;
   final TextCapitalization mayusculas;
+
+  /// Superficie 2 sobre hojas y tarjetas; superficie sobre el fondo (17).
+  final Color fondo;
 
   @override
   State<CampoTexto> createState() => _CampoTextoState();
@@ -67,7 +71,7 @@ class _CampoTextoState extends State<CampoTexto> {
             height: 50,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: Colores.superficie2,
+              color: widget.fondo,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: activo ? Colores.fuego : Colores.borde,
@@ -102,6 +106,12 @@ class _CampoTextoState extends State<CampoTexto> {
 
 /// Deja escribir solo dígitos y los muestra con punto de miles (3.000).
 class FormatoMiles extends TextInputFormatter {
+  /// Con [signo] el texto lleva el «\$» pegado (\$100.000), en un solo
+  /// texto como en el Figma.
+  FormatoMiles({this.signo = false});
+
+  final bool signo;
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue anterior,
@@ -109,7 +119,7 @@ class FormatoMiles extends TextInputFormatter {
   ) {
     final digitos = nuevo.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digitos.isEmpty) return const TextEditingValue();
-    final texto = miles(int.parse(digitos));
+    final texto = '${signo ? r'$' : ''}${miles(int.parse(digitos))}';
     return TextEditingValue(
       text: texto,
       selection: TextSelection.collapsed(offset: texto.length),
@@ -144,10 +154,11 @@ class Segmentado<T> extends StatelessWidget {
     required this.valor,
     required this.etiqueta,
     required this.alCambiar,
+    double tamanoTexto = 12,
   }) : _alto = 34,
        _radio = 12,
        _radioOpcion = 9,
-       _texto = 12,
+       _texto = tamanoTexto,
        _fondo = Colores.superficie;
 
   final List<T> opciones;
@@ -244,7 +255,10 @@ class Interruptor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final margen = (_alto - _perilla) / 2;
+    // container: como en Pulsable, para que TalkBack lo lea como un control
+    // propio y no junto con el texto de la fila.
     return Semantics(
+      container: true,
       toggled: valor,
       label: etiqueta,
       child: GestureDetector(

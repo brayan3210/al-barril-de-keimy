@@ -13,6 +13,7 @@ class MarcoConNav extends StatelessWidget {
     required this.pestana,
     required this.cuerpo,
     this.flotante,
+    this.margenFlotante = 24,
   });
 
   final Pestana pestana;
@@ -21,6 +22,9 @@ class MarcoConNav extends StatelessWidget {
   /// Botón flotante (por ejemplo «Nueva orden»), a 20 px del borde derecho y
   /// 24 px sobre la nav, como en el Figma.
   final Widget? flotante;
+
+  /// Distancia del botón flotante a la nav (24 en Mesas, 16 en Inventario).
+  final double margenFlotante;
 
   static String rutaDe(Pestana p) => switch (p) {
     Pestana.mesas => Rutas.mesas,
@@ -38,7 +42,7 @@ class MarcoConNav extends StatelessWidget {
         children: [
           Positioned.fill(child: SafeArea(bottom: false, child: cuerpo)),
           if (flotante != null)
-            Positioned(right: 20, bottom: 24, child: flotante!),
+            Positioned(right: 20, bottom: margenFlotante, child: flotante!),
         ],
       ),
       bottomNavigationBar: NavInferior(

@@ -51,9 +51,9 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **03 · barra de la orden sin productos nuevos:** dice «Todo enviado a cocina» (texto que no está en el Figma).
 - **13 · filtro y «Lista»:** no cambian nada todavía; marcar comandas como listas y filtrarlas llega en la fase 2. La comanda resaltada en naranja se tomó como «no se imprimió»; podría ser también por tiempo de espera.
 - **14 · «Cambiar» impresora:** llega con la conexión Bluetooth (fase 2). El modelo PT-210 es el del prototipo.
-- **Nombre «Coca-Cola 1,5 L»:** el catálogo y la pantalla 13 lo escriben con coma; la 05 del Figma dice «1.5 L». Se dejó con coma en todas.
+- **Nombre «Coca-Cola 1,5 L»:** el catálogo, la 13 y la 17 lo escriben con coma; la 05 y la 10 del Figma dicen «1.5 L». Se dejó con coma en todas.
 - **Ticket de comanda:** el Figma lo escribe sin tildes y acorta «1,5 L» a «1,5L» para que quepa en 16 caracteres. La regla para armarlo solo se define en la fase 2; hoy la vista previa muestra el ticket del Figma tal cual.
-- **Número Nequi del Figma:** 07 y el recibo traen un número que parece del negocio. Como el repositorio es público, la app muestra **300 000 0000** de ejemplo; el real se escribe en el celular (Ajustes → Medios de pago) y nunca se sube.
+- **Número Nequi del Figma:** 07, 12 y el recibo traen un número que parece del negocio. Como el repositorio es público, la app muestra **300 000 0000** de ejemplo; el real se escribe en el celular (Ajustes → Medios de pago) y nunca se sube.
 - **06 · dividir cuenta:** se puede elegir entre 1 y 4, pero el Figma no muestra cuánto paga cada parte; el cálculo llega en la fase 3.
 - **06 · recibido menor que el total:** no tiene diseño; hoy el cambio queda en $0. Falta decidir si se avisa o si se bloquea «Confirmar pago».
 - **06 · «Pago mixto»:** la nota lo nombra, pero el Figma no tiene botón ni pantalla para él.
@@ -61,6 +61,18 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **07 · foto del comprobante:** el botón no hace nada hasta la fase 3.
 - **08 · resumen:** siempre muestra el pago en efectivo del Figma, también si se llega desde Nequi; los datos del pago pasan entre pantallas en la fase 3.
 - **15 · ícono de «Enviar por WhatsApp»:** el Figma usa el ojo (en 08 usa compartir); se dejó el ojo.
+- **09 · Semana, Mes y Rango:** no tienen diseño; hoy el selector cambia pero los datos siguen siendo los del turno (fase 4).
+- **09 · ventas por hora:** el Figma solo da el valor del pico ($318.000 a las 8 p. m.); las demás barras usan la altura del dibujo hasta tener ventas reales (fase 4).
+- **16 · sobra dinero o cuadra exacto:** el Figma solo dibuja «Faltan $2.000 · agrega una nota». Si sobra, la app dice «Sobran $X · agrega una nota» (texto que no está en el Figma); si cuadra, solo muestra lo contado. El campo para la nota tampoco tiene diseño.
+- **16b · «Imprimir y respaldar» y «Solo respaldar»:** terminan el turno y vuelven a 01 como en el prototipo; imprimir llega en la fase 2 y el respaldo en la fase 5.
+- **10 · lupa y filtros:** no tienen pantalla ni resultado en el Figma; hoy no hacen nada (fase 5).
+- **10 · color de la barra:** el Figma pinta en rojo «6 und, mín. 6» y en amarillo «12 und, mín. 8». Falta definir la regla (por ejemplo, rojo si está en el mínimo o por debajo, amarillo si está cerca); hoy cada barra usa el largo y el color del dibujo.
+- **17 · total de la factura:** el Figma dice $503.200, pero 24 × $5.200 + 24 × $2.900 + 10 × $28.000 + 40 × $700 = **$502.400**. La app muestra la suma, que se recalcula con cada contador.
+- **17 · agregar producto y foto de la factura:** sin pantalla en el Figma; llegan en la fase 5.
+- **11 · «Al barril 11»:** el catálogo tiene 10 productos al barril (25 en total, como dice el mismo Figma). La app cuenta desde el catálogo y muestra 10.
+- **11 · categorías, editar precio y agregar producto:** sin pantalla en el Figma; hoy se ve la categoría Cervezas y solo funciona el interruptor de disponible (fase 5).
+- **12 · correo del dueño:** el Figma muestra un correo que parece real. Como el repositorio es público, la app usa **keimy@ejemplo.com**; el real llega con el ingreso de Google (fase 1).
+- **12 · opciones sin pantalla:** Probar impresora (fase 2), Medios de pago, Usuarios y PIN, Mesas y Datos del negocio no tienen diseño propio; Respaldar ahora y Restaurar llegan en la fase 5. El detalle de la impresora se corta en el Figma; la app lo termina en «…».
 
 ## Pendientes por confirmar con Keimy (del plan)
 

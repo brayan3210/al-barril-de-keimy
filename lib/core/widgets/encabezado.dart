@@ -28,7 +28,15 @@ class Encabezado extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(contexto, style: Tipo.poppins(12, color: Colores.texto2)),
+              // En una sola línea, como en el Figma (puede llegar al borde
+              // de los botones de la derecha).
+              Text(
+                contexto,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: Tipo.poppins(12, color: Colores.texto2),
+              ),
               Text(titulo, style: Tipo.bebas(40, tracking: 0.02)),
             ],
           ),
