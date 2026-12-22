@@ -21,6 +21,9 @@ class CampoTexto extends StatefulWidget {
     this.accion = TextInputAction.next,
     this.mayusculas = TextCapitalization.none,
     this.fondo = Colores.superficie2,
+    this.lineas = 1,
+    this.oculto = false,
+    this.ayuda,
   });
 
   final String etiqueta;
@@ -33,6 +36,15 @@ class CampoTexto extends StatefulWidget {
 
   /// Superficie 2 sobre hojas y tarjetas; superficie sobre el fondo (17).
   final Color fondo;
+
+  /// Más de 1 para textos de varios renglones (encabezado del recibo).
+  final int lineas;
+
+  /// Para el PIN: muestra puntos en vez de los números.
+  final bool oculto;
+
+  /// Texto de ayuda dentro del campo vacío.
+  final String? ayuda;
 
   @override
   State<CampoTexto> createState() => _CampoTextoState();
@@ -68,8 +80,12 @@ class _CampoTextoState extends State<CampoTexto> {
         GestureDetector(
           onTap: _foco.requestFocus,
           child: Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            height: widget.lineas == 1 ? 50 : null,
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: widget.lineas == 1 ? 0 : 13,
+            ),
             decoration: BoxDecoration(
               color: widget.fondo,
               borderRadius: BorderRadius.circular(14),
@@ -79,6 +95,9 @@ class _CampoTextoState extends State<CampoTexto> {
               ),
             ),
             child: Row(
+              crossAxisAlignment: widget.lineas == 1
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
                 IconoSvg(widget.icono, tamano: 18, color: Colores.texto2),
                 const SizedBox(width: 10),
@@ -90,9 +109,15 @@ class _CampoTextoState extends State<CampoTexto> {
                     inputFormatters: widget.formatos,
                     textInputAction: widget.accion,
                     textCapitalization: widget.mayusculas,
+                    minLines: widget.lineas,
+                    maxLines: widget.lineas,
+                    obscureText: widget.oculto,
                     style: Tipo.poppins(14),
                     cursorColor: Colores.fuego,
-                    decoration: const InputDecoration.collapsed(hintText: null),
+                    decoration: InputDecoration.collapsed(
+                      hintText: widget.ayuda,
+                      hintStyle: Tipo.poppins(14, color: Colores.texto3),
+                    ),
                   ),
                 ),
               ],

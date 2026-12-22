@@ -28,7 +28,18 @@ El trabajo va por **secciones**, cada una en su propia rama y con su etiqueta de
 | v0.4.0 | 3 · Cobro de mesa | 06, 07, 08, 15 y ticket de recibo | Lista |
 | v0.5.0 | 4 · Administración | 09, 10, 11, 12, 16, 16b, 17 y ticket de cierre | Lista |
 
-Las secciones de diseño usan **datos de muestra** (los mismos del Figma). La lógica real (base local, impresora, pagos, respaldo) llega en las fases siguientes.
+Las secciones de diseño usaron **datos de muestra** (los mismos del Figma). La lógica real llega por fases:
+
+| Versión | Fase | Contenido | Estado |
+| --- | --- | --- | --- |
+| v0.6.0 | 1 · Base local | drift, catálogo inicial, Google y PIN, usuarios, negocio y mesas | Lista |
+| v0.7.0 | 2 · Pedido y comanda | Pedido real, envíos a cocina, anulaciones e impresora Bluetooth | Pendiente |
+| v1.0.0 | 3 · Cobro | Efectivo, Nequi/QR, pago mixto, recibo impreso y por WhatsApp | Pendiente |
+| v1.1.0 | 4 · Panel del dueño | Turnos, ventas, cierre de caja y ticket de cierre | Pendiente |
+| v1.2.0 | 5 · Inventario y respaldo | Recetas, descuento automático, entradas y respaldo en Drive | Pendiente |
+| v1.3.0 | 6 · Ajuste en campo | Exportar ventas a CSV | Pendiente |
+
+Para entrar con Google hay que configurar el ID de cliente una vez: [docs/05-google-y-drive.md](docs/05-google-y-drive.md).
 
 ## Cómo correrla
 
@@ -36,8 +47,10 @@ Requisitos: Flutter estable (3.50 o superior) y un celular Android con depuraci�
 
 ```bash
 flutter pub get
-flutter run
+flutter run --dart-define-from-file=config/google.json
 ```
+
+Sin `config/google.json` la app corre igual; en modo depuración «Continuar con Google» entra como un dueño de prueba.
 
 APK para instalar en el celular del negocio:
 
@@ -59,6 +72,7 @@ flutter test
 - [docs/02-flujo-git.md](docs/02-flujo-git.md): ramas, commits, etiquetas y publicación.
 - [docs/03-guia-desarrollo.md](docs/03-guia-desarrollo.md): arquitectura local, carpetas y reglas de diseño.
 - [docs/04-navegacion.md](docs/04-navegacion.md): a dónde lleva cada botón (igual al prototipo).
+- [docs/05-google-y-drive.md](docs/05-google-y-drive.md): configurar Google (ingreso del dueño) y Drive (respaldos).
 
 ## Licencias de terceros
 

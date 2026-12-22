@@ -1,5 +1,4 @@
 import 'package:al_barril_keimy/app/rutas.dart';
-import 'package:al_barril_keimy/app/sesion.dart';
 import 'package:al_barril_keimy/pantallas/cobro/pagina_cobrar.dart';
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/hoja_nota_cocina.dart';
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_comandas.dart';
@@ -19,7 +18,7 @@ void main() {
       tester,
     ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.tomarPedido));
+      await tester.pumpWidget(await appEn(Rutas.tomarPedido));
       expect(find.text('2 nuevos sin enviar'), findsOneWidget);
       expect(find.text(r'$82.000'), findsOneWidget);
 
@@ -40,7 +39,7 @@ void main() {
 
     testWidgets('el contador quita productos de la orden', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.tomarPedido));
+      await tester.pumpWidget(await appEn(Rutas.tomarPedido));
       // El primer contador es el de «Picada para 2».
       await tester.tap(find.bySemanticsLabel('Quitar uno').first);
       await tester.pump();
@@ -52,7 +51,7 @@ void main() {
       tester,
     ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.tomarPedido));
+      await tester.pumpWidget(await appEn(Rutas.tomarPedido));
       await tester.tap(find.text('Ver orden'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaRevisarOrden), findsOneWidget);
@@ -68,7 +67,7 @@ void main() {
 
     testWidgets('cobrar mesa lleva a la pantalla 06', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.revisarOrden));
+      await tester.pumpWidget(await appEn(Rutas.revisarOrden));
       await tester.tap(find.text('Cobrar mesa'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaCobrar), findsOneWidget);
@@ -78,7 +77,7 @@ void main() {
       tester,
     ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.comandas));
+      await tester.pumpWidget(await appEn(Rutas.comandas));
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaImprimirComanda), findsOneWidget);
@@ -90,8 +89,7 @@ void main() {
 
     testWidgets('el mesero llega a Comandas desde la nav', (tester) async {
       usarTelefonoFigma(tester);
-      final sesion = Sesion()..entrarComoMesero('Andrés');
-      await tester.pumpWidget(appEn(Rutas.mesas, sesion: sesion));
+      await tester.pumpWidget(await appEn(Rutas.mesas, como: 'Andrés'));
       await tester.tap(find.text('Comandas'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaComandas), findsOneWidget);
@@ -109,13 +107,13 @@ void main() {
 
     testWidgets('03 tomar pedido', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.tomarPedido));
+      await tester.pumpWidget(await appEn(Rutas.tomarPedido));
       await capturar(tester, '03_tomar_pedido');
     });
 
     testWidgets('04 nota para cocina', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.tomarPedido));
+      await tester.pumpWidget(await appEn(Rutas.tomarPedido));
       await tester.tap(find.text('Hamburguesa al barril'));
       await tester.pumpAndSettle();
       await capturar(tester, '04_nota_cocina');
@@ -123,19 +121,19 @@ void main() {
 
     testWidgets('05 revisar orden', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.revisarOrden));
+      await tester.pumpWidget(await appEn(Rutas.revisarOrden));
       await capturar(tester, '05_revisar_orden');
     });
 
     testWidgets('13 comandas', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.comandas));
+      await tester.pumpWidget(await appEn(Rutas.comandas));
       await capturar(tester, '13_comandas');
     });
 
     testWidgets('14 imprimir comanda', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.imprimirComanda));
+      await tester.pumpWidget(await appEn(Rutas.imprimirComanda));
       await capturar(tester, '14_imprimir_comanda');
     });
   });

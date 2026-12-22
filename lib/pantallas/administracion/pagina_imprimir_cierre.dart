@@ -1,7 +1,8 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
+import '../../app/sesion.dart';
 import '../../core/widgets/icono.dart';
 import '../../core/widgets/ticket_termico.dart';
 import '../../core/widgets/vista_impresion.dart';
@@ -25,12 +26,17 @@ class PaginaImprimirCierre extends StatelessWidget {
       impresora: Muestra.impresora,
       ticket: const TicketTermico(lineas: Muestra.ticketCierre),
       textoImprimir: 'Imprimir y respaldar',
-      alImprimir: () => context.go(Rutas.ingreso),
+      alImprimir: () => _terminar(context),
       secundaria: (
         texto: 'Solo respaldar (sin imprimir)',
         icono: Icono.eye,
-        alTocar: () => context.go(Rutas.ingreso),
+        alTocar: () => _terminar(context),
       ),
     );
+  }
+
+  /// Con el turno cerrado se cierra la sesión y se vuelve a 01 · Ingreso.
+  Future<void> _terminar(BuildContext context) {
+    return AlcanceSesion.de(context).salir(context.servicios);
   }
 }

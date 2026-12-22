@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../app/sesion.dart';
+import '../../datos/repos/repo_usuarios.dart';
+import '../../servicios/cuenta_google.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
@@ -13,7 +17,8 @@ import '../../core/widgets/logo.dart';
 /// 01 · Ingreso con Google.
 ///
 /// El dueño entra con su cuenta de Google; el mesero va al teclado de PIN.
-/// El ingreso real con Google llega en la fase 1.
+/// La primera cuenta de Google que entra en un celular nuevo queda como la
+/// del dueño; después solo esa cuenta entra como dueño.
 class PaginaIngreso extends StatelessWidget {
   const PaginaIngreso({super.key});
 
@@ -47,7 +52,55 @@ class PaginaIngreso extends StatelessWidget {
   }
 }
 
-class _Contenido extends StatelessWidget {
+class _Contenido extends StatefulWidget {
+  @override
+  State<_Contenido> createState() => _ContenidoState();
+}
+
+class _ContenidoState extends State<_Contenido> {
+  var _entrando = false;
+
+  Future<void> _entrarConGoogle() async {
+    final s = context.servicios;
+    final sesion = AlcanceSesion.de(context);
+    final mensajes = ScaffoldMessenger.of(context);
+    setState(() => _entrando = true);
+    try {
+      final PerfilGoogle perfil;
+      if (!s.google.configurada && kDebugMode) {
+        // Solo en compilaciones de desarrollo sin Google configurado: entra
+        // como el dueño ya registrado o como uno de prueba.
+        final d = await s.usuarios.duenio();
+        perfil = PerfilGoogle(
+          correo: d?.correo ?? 'dueno.prueba@ejemplo.com',
+          nombre: d?.nombre ?? 'Dueño',
+        );
+      } else {
+        perfil = await s.google.entrar();
+      }
+      final u = await s.usuarios.entrarConGoogle(
+        correo: perfil.correo,
+        nombre: perfil.nombre,
+      );
+      await sesion.entrar(s, u);
+    } on ErrorGoogle catch (e) {
+      if (!e.cancelado) _avisar(mensajes, e.mensaje);
+    } on CuentaAjena catch (e) {
+      await s.google.salir();
+      _avisar(
+        mensajes,
+        'Esa cuenta no es la del dueño de este celular '
+        '(${ocultarCorreo(e.correoDuenio)}).',
+      );
+    } finally {
+      if (mounted) setState(() => _entrando = false);
+    }
+  }
+
+  void _avisar(ScaffoldMessengerState m, String texto) {
+    m.showSnackBar(SnackBar(content: Text(texto)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -74,10 +127,8 @@ class _Contenido extends StatelessWidget {
           ),
           const SizedBox(height: 66),
           _BotonGoogle(
-            alTocar: () {
-              AlcanceSesion.de(context).entrarComoDuenio();
-              context.go(Rutas.mesas);
-            },
+            cargando: _entrando,
+            alTocar: _entrando ? null : _entrarConGoogle,
           ),
           const SizedBox(height: 12),
           BotonContorno(
@@ -127,9 +178,10 @@ class _Contenido extends StatelessWidget {
 }
 
 class _BotonGoogle extends StatelessWidget {
-  const _BotonGoogle({required this.alTocar});
+  const _BotonGoogle({required this.alTocar, this.cargando = false});
 
-  final VoidCallback alTocar;
+  final VoidCallback? alTocar;
+  final bool cargando;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +195,16 @@ class _BotonGoogle extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const IconoSvg(Icono.google, tamano: 22),
+            if (cargando)
+              const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colores.textoGoogle,
+                ),
+              )
+            else
+              const IconoSvg(Icono.google, tamano: 22),
             const SizedBox(width: 12),
             Text(
               'Continuar con Google',
@@ -158,4 +219,13 @@ class _BotonGoogle extends StatelessWidget {
       ),
     );
   }
+}
+
+/// `keimy@gmail.com` → `ke***@gmail.com`.
+String ocultarCorreo(String correo) {
+  final at = correo.indexOf('@');
+  if (at < 0) return correo;
+  final usuario = correo.substring(0, at);
+  final visible = usuario.length <= 2 ? usuario : usuario.substring(0, 2);
+  return '$visible***${correo.substring(at)}';
 }

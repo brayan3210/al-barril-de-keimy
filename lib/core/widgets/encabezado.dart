@@ -154,23 +154,24 @@ class ChipRespaldo extends StatelessWidget {
 
 /// Círculo de 40 px con el ícono de usuario.
 class AvatarUsuario extends StatelessWidget {
-  const AvatarUsuario({super.key});
+  const AvatarUsuario({super.key, this.alTocar});
+
+  /// Abre la hoja de la sesión (quién entró y «Cerrar sesión»).
+  final VoidCallback? alTocar;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: 40,
       height: 40,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
+      child: Pulsable(
+        alTocar: alTocar,
         color: Colores.superficie2,
-        shape: BoxShape.circle,
-      ),
-      child: const IconoSvg(
-        Icono.user,
-        tamano: 20,
-        color: Colores.texto2,
+        radio: 20,
         etiqueta: 'Usuario',
+        child: const Center(
+          child: IconoSvg(Icono.user, tamano: 20, color: Colores.texto2),
+        ),
       ),
     );
   }

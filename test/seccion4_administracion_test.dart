@@ -27,7 +27,7 @@ void main() {
       tester,
     ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.ventas));
+      await tester.pumpWidget(await appEn(Rutas.ventas));
       expect(find.text(r'$1.284.000'), findsOneWidget);
       expect(find.text('+12%'), findsOneWidget);
 
@@ -51,7 +51,7 @@ void main() {
 
     testWidgets('la diferencia del cierre sigue al conteo', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.cierreCaja));
+      await tester.pumpWidget(await appEn(Rutas.cierreCaja));
       expect(find.text(r'Contado $840.000'), findsOneWidget);
       expect(find.text(r'Faltan $2.000 · agrega una nota'), findsOneWidget);
       expect(find.text(r'−$2.000'), findsOneWidget);
@@ -65,7 +65,7 @@ void main() {
 
     testWidgets('inventario → entrada de mercancía → guardar', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.inventario));
+      await tester.pumpWidget(await appEn(Rutas.inventario));
       expect(find.text('3 productos por agotarse'), findsOneWidget);
       expect(find.text('Bajo stock · 3'), findsOneWidget);
 
@@ -87,7 +87,7 @@ void main() {
 
     testWidgets('ajustes → menú y precios → atrás', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.ajustes));
+      await tester.pumpWidget(await appEn(Rutas.ajustes));
       await tester.tap(find.text('Menú y precios'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaMenu), findsOneWidget);
@@ -107,7 +107,7 @@ void main() {
       tester,
     ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.mesas));
+      await tester.pumpWidget(await appEn(Rutas.mesas));
       for (final (pestana, pagina) in [
         ('Ventas', PaginaVentas),
         ('Inventario', PaginaInventario),
@@ -140,7 +140,7 @@ void main() {
     ]) {
       testWidgets(archivo.replaceAll('_', ' '), (tester) async {
         usarTelefonoFigma(tester);
-        await tester.pumpWidget(appEn(ruta));
+        await tester.pumpWidget(await appEn(ruta));
         await capturar(tester, archivo);
       });
     }

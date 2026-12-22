@@ -35,7 +35,37 @@ Basado en el «Plan de trabajo por fases» del documento del producto.
 ## Decisiones tomadas
 
 - **Un solo celular, todo local.** No hay servidor ni PC. La base SQLite del celular es la única fuente de verdad; Drive solo guarda copias.
-- **Proyecto independiente de FoodTrack:** repositorio, base de datos, marca y diseño propios.
+- **Proyecto independiente de FoodTrack:** repositorio, base de datos, marca y diseño propios. No comparten código.
+
+### Reglas de negocio que se reciclan de FoodTrack
+
+Brayan pidió reciclar las reglas de FoodTrack que sirven aquí y dejar las demás. Cada una se aplica en la fase que la usa:
+
+| Regla de FoodTrack | Aquí | Fase |
+| --- | --- | --- |
+| El turno no se cierra a medianoche: lo que se vende después sigue en el mismo turno hasta «Cerrar caja». | Sí | 4 |
+| Un turno = un cierre con número correlativo; cerrado queda solo para leer. | Sí | 4 |
+| El turno nace con la primera orden. | Sí | 2 |
+| Comandar nunca se bloquea por inventario: si un insumo se acaba, queda en negativo y se avisa. | Sí | 5 |
+| El inventario se descuenta por receta al enviar a cocina; lo anulado devuelve sus insumos. | Sí | 5 |
+| Quitar algo ya enviado a cocina exige motivo y queda registrado; no se borran órdenes ni comandas. | Sí | 2 |
+| Una orden con todo anulado y sin pagos deja la mesa libre y no cuenta como venta. | Sí | 2 |
+| La cuenta se cierra solo cuando los pagos suman el total (pago mixto o dividido). | Sí | 3 |
+| Efectivo esperado = base + lo cobrado en efectivo (también la parte en efectivo de un pago mixto). | Sí | 4 |
+| Las diferencias de caja no se borran: se cierra con nota o queda «Sin justificar». | Sí | 4 |
+| No se cierra caja con cuentas abiertas. | Sí | 4 |
+| La base de caja se registra una sola vez por turno y no tiene valor por defecto. | Sí | 4 |
+| Ventas del turno = solo lo cobrado; se compara con el mismo día de la semana anterior. | Sí | 4 |
+| PIN de 4 dígitos guardado solo como hash, con bloqueo creciente tras varios fallos. | Sí | 1 |
+| El dueño puede entrar con PIN cuando no hay internet. | Sí | 1 |
+| Referencia de Nequi/QR opcional (aquí el dueño puede volverla obligatoria, como dice el plan). | Sí | 3 |
+| Respaldo al cerrar caja; se guardan 30 días y uno por mes. | Sí | 5 |
+| APK firmado con una llave propia guardada fuera del repositorio. | Sí | 3 |
+| Arqueo a ciegas (cifras ocultas hasta contar). | No: el Figma de 16 muestra el esperado. | — |
+| Servidor, cola de sincronización, números provisionales, varios teléfonos y vinculación. | No: aquí hay un solo celular. | — |
+| Conciliación de Nequi/QR y corrección del medio de pago. | No: no tiene diseño en el Figma. | — |
+| Respaldos cifrados, informe del mes por correo, PDF y Excel. | No: el respaldo va a la carpeta privada de la app en el Drive del dueño; para el contador se exporta CSV (fase 6). | — |
+| Actualizar la app desde la app. | No: el APK se instala directo. | — |
 
 ## Preguntas de diseño abiertas
 
@@ -61,6 +91,7 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **07 · foto del comprobante:** el botón no hace nada hasta la fase 3.
 - **08 · resumen:** siempre muestra el pago en efectivo del Figma, también si se llega desde Nequi; los datos del pago pasan entre pantallas en la fase 3.
 - **15 · ícono de «Enviar por WhatsApp»:** el Figma usa el ojo (en 08 usa compartir); se dejó el ojo.
+- **12 · «Usuarios y PIN»:** el Figma dice «Keimy (dueño) · Andrés (mesero)», pero 01b muestra 3 meseros. Con datos reales, la app dice «3 meseros» cuando hay más de uno.
 - **09 · Semana, Mes y Rango:** no tienen diseño; hoy el selector cambia pero los datos siguen siendo los del turno (fase 4).
 - **09 · ventas por hora:** el Figma solo da el valor del pico ($318.000 a las 8 p. m.); las demás barras usan la altura del dibujo hasta tener ventas reales (fase 4).
 - **16 · sobra dinero o cuadra exacto:** el Figma solo dibuja «Faltan $2.000 · agrega una nota». Si sobra, la app dice «Sobran $X · agrega una nota» (texto que no está en el Figma); si cuadra, solo muestra lo contado. El campo para la nota tampoco tiene diseño.

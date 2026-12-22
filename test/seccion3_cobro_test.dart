@@ -22,7 +22,7 @@ void main() {
   group('flujo', () {
     testWidgets('el cambio sigue al efectivo recibido', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.cobrar));
+      await tester.pumpWidget(await appEn(Rutas.cobrar));
       expect(find.text(r'$18.000'), findsOneWidget);
 
       await tester.tap(find.text(r'$90.000'));
@@ -41,7 +41,7 @@ void main() {
 
     testWidgets('Nequi y QR abren 07, y atrás vuelve a 06', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.cobrar));
+      await tester.pumpWidget(await appEn(Rutas.cobrar));
       for (final medio in ['Nequi', 'QR']) {
         await tester.tap(find.text(medio));
         await tester.pumpAndSettle();
@@ -54,7 +54,7 @@ void main() {
 
     testWidgets('efectivo → pago registrado → recibo → mesas', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.cobrar));
+      await tester.pumpWidget(await appEn(Rutas.cobrar));
       await tester.tap(find.text(r'Confirmar pago · $82.000'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaPagoRegistrado), findsOneWidget);
@@ -77,7 +77,7 @@ void main() {
       tester,
     ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.transferencia));
+      await tester.pumpWidget(await appEn(Rutas.transferencia));
       await tester.tap(find.text('Ya recibí el pago'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaPagoRegistrado), findsOneWidget);
@@ -99,25 +99,25 @@ void main() {
 
     testWidgets('06 cobrar mesa', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.cobrar));
+      await tester.pumpWidget(await appEn(Rutas.cobrar));
       await capturar(tester, '06_cobrar_mesa');
     });
 
     testWidgets('07 pago nequi', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.transferencia));
+      await tester.pumpWidget(await appEn(Rutas.transferencia));
       await capturar(tester, '07_pago_nequi');
     });
 
     testWidgets('08 pago registrado', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.pagoRegistrado));
+      await tester.pumpWidget(await appEn(Rutas.pagoRegistrado));
       await capturar(tester, '08_pago_registrado');
     });
 
     testWidgets('15 imprimir recibo', (tester) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(appEn(Rutas.imprimirRecibo));
+      await tester.pumpWidget(await appEn(Rutas.imprimirRecibo));
       await capturar(tester, '15_imprimir_recibo');
     });
   });

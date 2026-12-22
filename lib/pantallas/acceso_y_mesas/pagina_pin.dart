@@ -2,20 +2,23 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../app/sesion.dart';
+import '../../core/formato/tiempo.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
 import '../../core/widgets/icono.dart';
 import '../../core/widgets/logo.dart';
-import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
+import '../../datos/base/base_datos.dart';
+import '../../datos/repos/repo_usuarios.dart';
 
 /// 01b · Ingreso con PIN (mesero).
 ///
-/// Se elige el nombre y se teclea el PIN de 4 dígitos. La validación del PIN
-/// contra la base local llega en la fase 1; por ahora entra con cualquier
-/// PIN completo.
+/// Se elige el nombre y se teclea el PIN de 4 dígitos. Salen los meseros
+/// activos y el dueño si se puso un PIN (para entrar sin internet). Tras 5
+/// fallos seguidos el usuario queda bloqueado un rato que crece con cada
+/// bloqueo.
 class PaginaPin extends StatefulWidget {
   const PaginaPin({super.key, this.pinInicial = ''});
 
@@ -29,13 +32,17 @@ class PaginaPin extends StatefulWidget {
 class _PaginaPinState extends State<PaginaPin> {
   static const _largo = 4;
 
-  final _meseros = Muestra.meseros;
   late String _pin = widget.pinInicial;
-  late Mesero _elegido = _meseros.first;
+  int? _elegidoId;
+  String? _aviso;
+  var _verificando = false;
 
   void _teclear(String digito) {
     if (_pin.length >= _largo) return;
-    setState(() => _pin += digito);
+    setState(() {
+      _pin += digito;
+      _aviso = null;
+    });
   }
 
   void _borrar() {
@@ -43,14 +50,47 @@ class _PaginaPinState extends State<PaginaPin> {
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
   }
 
-  void _entrar() {
-    if (_pin.length < _largo) return;
-    AlcanceSesion.de(context).entrarComoMesero(_elegido.nombre);
-    context.go(Rutas.mesas);
+  Future<void> _entrar(Usuario elegido) async {
+    if (_pin.length < _largo || _verificando) return;
+    final s = context.servicios;
+    final sesion = AlcanceSesion.de(context);
+    setState(() => _verificando = true);
+    final r = await s.usuarios.verificarPin(elegido.id, _pin);
+    if (!mounted) return;
+    switch (r) {
+      case PinCorrecto(:final usuario):
+        await sesion.entrar(s, usuario);
+      case PinIncorrecto(:final quedan):
+        setState(() {
+          _pin = '';
+          _aviso = quedan == 1
+              ? 'PIN incorrecto · queda 1 intento'
+              : 'PIN incorrecto · quedan $quedan intentos';
+        });
+      case PinBloqueado(:final hasta):
+        setState(() {
+          _pin = '';
+          _aviso = 'Demasiados intentos · espera hasta las ${horaCorta(hasta)}';
+        });
+    }
+    if (mounted) setState(() => _verificando = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<List<Usuario>>(
+      stream: context.servicios.usuarios.verConPin(),
+      builder: (context, foto) {
+        final usuarios = foto.data ?? const [];
+        final elegido =
+            usuarios.where((u) => u.id == _elegidoId).firstOrNull ??
+            usuarios.firstOrNull;
+        return _pantalla(usuarios, elegido);
+      },
+    );
+  }
+
+  Widget _pantalla(List<Usuario> usuarios, Usuario? elegido) {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -87,20 +127,36 @@ class _PaginaPinState extends State<PaginaPin> {
               ),
               const SizedBox(height: 12),
               _Meseros(
-                meseros: _meseros,
-                elegido: _elegido,
+                meseros: usuarios,
+                elegido: elegido,
                 alElegir: (m) => setState(() {
-                  _elegido = m;
+                  _elegidoId = m.id;
                   _pin = '';
+                  _aviso = null;
                 }),
               ),
               const SizedBox(height: 32),
-              _PuntosPin(llenos: _pin.length, total: _largo),
-              const SizedBox(height: 34),
+              _PuntosPin(
+                llenos: _pin.length,
+                total: _largo,
+                error: _aviso != null,
+              ),
+              // El aviso ocupa el espacio que ya había bajo los puntos.
+              SizedBox(
+                height: 34,
+                child: Center(
+                  child: Text(
+                    _aviso ?? '',
+                    style: Tipo.poppins(12, color: Colores.alerta),
+                  ),
+                ),
+              ),
               _Teclado(
                 alDigito: _teclear,
                 alBorrar: _borrar,
-                alEntrar: _pin.length == _largo ? _entrar : null,
+                alEntrar: _pin.length == _largo && elegido != null
+                    ? () => _entrar(elegido)
+                    : null,
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -127,39 +183,61 @@ class _Meseros extends StatelessWidget {
     required this.alElegir,
   });
 
-  final List<Mesero> meseros;
-  final Mesero elegido;
-  final ValueChanged<Mesero> alElegir;
+  final List<Usuario> meseros;
+  final Usuario? elegido;
+  final ValueChanged<Usuario> alElegir;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final m in meseros) ...[
-          _Avatar(
-            nombre: m.nombre,
-            elegido: m == elegido,
-            alTocar: () => alElegir(m),
-            child: Text(
-              m.inicial,
-              style: Tipo.bebas(
-                28,
-                color: m == elegido ? Colores.tinta : Colores.texto,
+    // Con muchos meseros la fila se desliza; con pocos queda centrada.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: MediaQuery.sizeOf(context).width - 24,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final m in meseros) ...[
+              _Avatar(
+                nombre: m.nombre,
+                elegido: m.id == elegido?.id,
+                alTocar: () => alElegir(m),
+                child: Text(
+                  m.nombre.substring(0, 1).toUpperCase(),
+                  style: Tipo.bebas(
+                    28,
+                    color: m.id == elegido?.id ? Colores.tinta : Colores.texto,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            // Los meseros los agrega el dueño en Ajustes → Usuarios y PIN.
+            _Avatar(
+              nombre: 'Nuevo',
+              elegido: false,
+              contorno: true,
+              alTocar: () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Los meseros los agrega el dueño en Ajustes → Usuarios '
+                    'y PIN.',
+                  ),
+                ),
+              ),
+              child: const IconoSvg(
+                Icono.plus,
+                tamano: 22,
+                color: Colores.texto2,
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-        ],
-        // Los meseros se agregan desde Ajustes → Usuarios (fase 1).
-        const _Avatar(
-          nombre: 'Nuevo',
-          elegido: false,
-          contorno: true,
-          child: IconoSvg(Icono.plus, tamano: 22, color: Colores.texto2),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -236,10 +314,17 @@ class _Avatar extends StatelessWidget {
 /// Cuatro círculos de 18 px separados 18 px: llenos en naranja, vacíos con
 /// borde apagado.
 class _PuntosPin extends StatelessWidget {
-  const _PuntosPin({required this.llenos, required this.total});
+  const _PuntosPin({
+    required this.llenos,
+    required this.total,
+    this.error = false,
+  });
 
   final int llenos;
   final int total;
+
+  /// Tras un PIN incorrecto los círculos vacíos se ven en rojo.
+  final bool error;
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +342,9 @@ class _PuntosPin extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: i < llenos ? Colores.fuego : null,
                 border: Border.all(
-                  color: i < llenos ? Colores.fuego : Colores.texto3,
+                  color: i < llenos
+                      ? Colores.fuego
+                      : (error ? Colores.alerta : Colores.texto3),
                   width: 2,
                 ),
               ),
