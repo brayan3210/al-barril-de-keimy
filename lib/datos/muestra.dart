@@ -364,7 +364,7 @@ abstract final class Muestra {
       nivel: NivelExistencia.bajo,
     ),
     Existencia(
-      nombre: 'Coca-Cola 1.5 L',
+      nombre: 'Coca-Cola 1,5 L',
       tipo: TipoExistencia.bebida,
       cantidad: 4,
       minimo: 6,
