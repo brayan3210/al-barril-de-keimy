@@ -55,12 +55,15 @@ abstract final class Colores {
   static const alerta10 = Color(0x1AEF4444);
   static const alerta14 = Color(0x24EF4444);
   static const alerta40 = Color(0x66EF4444);
+  static const pagado08 = Color(0x1422C55E);
   static const pagado10 = Color(0x1A22C55E);
   static const pagado12 = Color(0x1F22C55E);
   static const pagado14 = Color(0x2422C55E);
   static const pagado16 = Color(0x2922C55E);
   static const pagado18 = Color(0x2E22C55E);
   static const pagado35 = Color(0x5922C55E);
+  static const pagado40 = Color(0x6622C55E);
+  static const nequi14 = Color(0x24DA0081);
   static const nequi18 = Color(0x2EDA0081);
 
   /// Fondo oscuro detrás de las hojas inferiores.
