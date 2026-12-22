@@ -63,6 +63,7 @@ class BotonPrimario extends StatelessWidget {
     this.radio = 16,
     this.color = Colores.fuego,
     this.colorTexto = Colores.tinta,
+    this.tamanoTexto = 16,
     this.tamanoIcono = 22,
     this.separacion = 8,
   });
@@ -77,6 +78,7 @@ class BotonPrimario extends StatelessWidget {
 
   /// Texto e ícono: tinta sobre fuego o verde, blanco sobre Nequi.
   final Color colorTexto;
+  final double tamanoTexto;
   final double tamanoIcono;
   final double separacion;
 
@@ -101,7 +103,11 @@ class BotonPrimario extends StatelessWidget {
                 texto,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Tipo.poppins(16, peso: Peso.bold, color: colorTexto),
+                style: Tipo.poppins(
+                  tamanoTexto,
+                  peso: Peso.bold,
+                  color: colorTexto,
+                ),
               ),
             ),
           ],
@@ -279,6 +285,25 @@ class Contador extends StatelessWidget {
        _icono = 16,
        _numero = 22,
        _fondo = Colores.superficie,
+       _tinta = Colores.texto,
+       _grueso = false;
+
+  /// Conteo de billetes del cierre de caja (16): como el discreto, sobre
+  /// superficie 2, número Bebas 20 y desde 0.
+  const Contador.billetes({
+    super.key,
+    required this.valor,
+    required this.alCambiar,
+    this.minimo = 0,
+    this.maximo = 999,
+  }) : _alto = 36,
+       _radio = 10,
+       _relleno = 4,
+       _separacion = 8,
+       _boton = 28,
+       _icono = 16,
+       _numero = 20,
+       _fondo = Colores.superficie2,
        _tinta = Colores.texto,
        _grueso = false;
 

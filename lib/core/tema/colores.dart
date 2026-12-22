@@ -42,12 +42,15 @@ abstract final class Colores {
   static const fuego15 = Color(0x26F97316);
   static const fuego16 = Color(0x29F97316);
   static const fuego18 = Color(0x2EF97316);
+  static const fuego35 = Color(0x59F97316);
+  static const fuego45 = Color(0x73F97316);
   static const fuego60 = Color(0x99F97316);
   static const fuego90 = Color(0xE6F97316);
   static const dorado12 = Color(0x1FFBBF24);
   static const dorado14 = Color(0x24FBBF24);
   static const dorado10 = Color(0x1AFBBF24);
   static const dorado35 = Color(0x59FBBF24);
+  static const dorado50 = Color(0x80FBBF24);
   static const dorado90 = Color(0xE6FBBF24);
   static const pagado10 = Color(0x1A22C55E);
   static const pagado12 = Color(0x1F22C55E);

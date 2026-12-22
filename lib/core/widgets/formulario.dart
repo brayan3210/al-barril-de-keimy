@@ -102,6 +102,12 @@ class _CampoTextoState extends State<CampoTexto> {
 
 /// Deja escribir solo dígitos y los muestra con punto de miles (3.000).
 class FormatoMiles extends TextInputFormatter {
+  /// Con [signo] el texto lleva el «\$» pegado (\$100.000), en un solo
+  /// texto como en el Figma.
+  FormatoMiles({this.signo = false});
+
+  final bool signo;
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue anterior,
@@ -109,7 +115,7 @@ class FormatoMiles extends TextInputFormatter {
   ) {
     final digitos = nuevo.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digitos.isEmpty) return const TextEditingValue();
-    final texto = miles(int.parse(digitos));
+    final texto = '${signo ? r'$' : ''}${miles(int.parse(digitos))}';
     return TextEditingValue(
       text: texto,
       selection: TextSelection.collapsed(offset: texto.length),
@@ -144,10 +150,11 @@ class Segmentado<T> extends StatelessWidget {
     required this.valor,
     required this.etiqueta,
     required this.alCambiar,
+    double tamanoTexto = 12,
   }) : _alto = 34,
        _radio = 12,
        _radioOpcion = 9,
-       _texto = 12,
+       _texto = tamanoTexto,
        _fondo = Colores.superficie;
 
   final List<T> opciones;

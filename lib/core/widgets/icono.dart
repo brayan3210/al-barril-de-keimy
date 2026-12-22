@@ -48,6 +48,7 @@ enum Icono {
   search,
   share,
   sliders,
+  up,
   user,
   users,
   wifioff,
