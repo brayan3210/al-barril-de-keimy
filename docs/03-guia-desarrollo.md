@@ -60,6 +60,8 @@ test/
 - **Precios siempre visibles** y en COP con `cop()`.
 - Medidas del Figma: pantalla de 390 px, márgenes laterales de 20 px, radios de 14 a 20 px.
 - **Textos siempre con `Tipo`**: fija el espaciado de letras (si no, se hereda el 0.25 del tema Material y el texto sale más ancho que en el Figma) y la altura de línea «normal» de Figma redondeada al píxel (Poppins 11 → 17, Bebas 36 → 43).
+- **Cada control es un nodo propio para TalkBack:** `Pulsable` e `Interruptor` usan `Semantics(container: true)`. Sin eso, dentro de una fila o lista el lector de pantalla mezcla el control con el texto de al lado y no se puede llegar a él.
+- **Datos del negocio fuera del repositorio:** el Figma trae un número de Nequi y un correo que parecen reales; en el código van los de ejemplo (`300 000 0000`, `keimy@ejemplo.com`).
 
 ## Agregar una pantalla
 
