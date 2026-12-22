@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/base/base_datos.dart';
 import '../datos/repos/repo_ajustes.dart';
+import '../datos/repos/repo_menu.dart';
+import '../datos/repos/repo_ordenes.dart';
 import '../datos/repos/repo_usuarios.dart';
 import '../servicios/cuenta_google.dart';
+import '../servicios/impresion/impresora.dart';
 import 'reloj.dart';
 
 /// Todo lo que las pantallas usan para leer y guardar: la base local, la
@@ -13,14 +16,23 @@ class Servicios {
     required this.db,
     this.reloj = const Reloj(),
     CuentaGoogle? google,
-  }) : google = google ?? CuentaGoogleReal();
+    Impresora? impresora,
+  }) : google = google ?? CuentaGoogleReal(),
+       impresora = impresora ?? ImpresoraBluetooth();
 
   final BaseDatos db;
   final Reloj reloj;
   final CuentaGoogle google;
+  final Impresora impresora;
 
   late final ajustes = RepoAjustes(db);
   late final usuarios = RepoUsuarios(db, reloj);
+  late final menu = RepoMenu(db);
+  late final ordenes = RepoOrdenes(db, reloj, ajustes);
+  late final impresion = ServicioImpresion(ajustes, impresora);
+
+  /// Lo que hay que leer antes de mostrar la app.
+  Future<void> iniciar() => impresion.cargar();
 
   Future<void> cerrar() => db.close();
 }
