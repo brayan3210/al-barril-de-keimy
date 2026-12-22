@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.albarrilkeimy.al_barril_keimy"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler (permiso de Bluetooth) exige compilar contra la 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
