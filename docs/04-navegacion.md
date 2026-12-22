@@ -22,9 +22,11 @@ El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 | 01 Ingreso | Entrar con PIN de mesero | 01b PIN |
 | 01b PIN | Atrás | 01 Ingreso |
 | 01b PIN | Tecla ✓ (entrar) | 02 Mesas |
-| 02 Mesas | Mesa libre (1, 4, 6, 8, 9) | 03 Tomar pedido |
-| 02 Mesas | Mesa ocupada o por cobrar (2, 3, 5, 7) | 05 Revisar orden |
-| 02 Mesas | Para llevar · Domicilio · Nueva orden | 02b Nueva orden |
+| 02 Mesas | Mesa libre | 03 Tomar pedido (la orden nace con el primer producto) |
+| 02 Mesas | Mesa ocupada o por cobrar | 05 Revisar orden |
+| 02 Mesas | Nueva orden | 02b Nueva orden |
+| 02 Mesas | Para llevar · Domicilio sin órdenes abiertas | 02b Nueva orden |
+| 02 Mesas | Para llevar · Domicilio con órdenes abiertas | Hoja con las abiertas (→ 05) y «Nueva…» (→ 02b) |
 | 02b Nueva orden | Fondo oscuro · X | 02 Mesas |
 | 02b Nueva orden | Crear orden y tomar pedido | 03 Tomar pedido |
 
@@ -36,12 +38,18 @@ El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 | 03 Tomar pedido | Fila de producto | 04 Nota para cocina |
 | 03 Tomar pedido | Barra del carrito | 05 Revisar orden |
 | 04 Nota para cocina | Fondo oscuro · X · Agregar | 03 Tomar pedido |
+| 03 Tomar pedido | − de algo ya enviado | Hoja «Quitar de la orden» (motivo) |
 | 05 Revisar orden | Atrás | 02 Mesas |
+| 05 Revisar orden | Producto nuevo | 04 Nota para cocina (editar) |
+| 05 Revisar orden | Producto en cocina | Hoja «Quitar de la orden» (motivo) |
 | 05 Revisar orden | Enviar comanda | 14 Imprimir comanda |
 | 05 Revisar orden | Cobrar mesa | 06 Cobrar efectivo |
-| 13 Comandas | Reintentar · Reimprimir | 14 Imprimir comanda |
+| 13 Comandas | Reintentar · Reimprimir | 14 Imprimir comanda (reimprime) |
+| 13 Comandas | Lista · Devolver | Se queda en 13 (cambia de filtro) |
 | 14 Imprimir comanda | Atrás | 05 Revisar orden |
-| 14 Imprimir comanda | Imprimir comanda · Solo pantalla | 13 Comandas |
+| 14 Imprimir comanda | Imprimir comanda | Envía a cocina, imprime → 13 Comandas |
+| 14 Imprimir comanda | Solo pantalla | Envía a cocina sin imprimir → 13 Comandas |
+| 14 Imprimir comanda | Cambiar | Hoja para elegir la impresora |
 
 ## 3 · Cobro de mesa
 

@@ -33,7 +33,7 @@ Las secciones de diseño usaron **datos de muestra** (los mismos del Figma). La 
 | Versión | Fase | Contenido | Estado |
 | --- | --- | --- | --- |
 | v0.6.0 | 1 · Base local | drift, catálogo inicial, Google y PIN, usuarios, negocio y mesas | Lista |
-| v0.7.0 | 2 · Pedido y comanda | Pedido real, envíos a cocina, anulaciones e impresora Bluetooth | Pendiente |
+| v0.7.0 | 2 · Pedido y comanda | Pedido real, envíos a cocina, anulaciones e impresora Bluetooth | Lista |
 | v1.0.0 | 3 · Cobro | Efectivo, Nequi/QR, pago mixto, recibo impreso y por WhatsApp | Pendiente |
 | v1.1.0 | 4 · Panel del dueño | Turnos, ventas, cierre de caja y ticket de cierre | Pendiente |
 | v1.2.0 | 5 · Inventario y respaldo | Recetas, descuento automático, entradas y respaldo en Drive | Pendiente |

@@ -71,18 +71,22 @@ Brayan pidió reciclar las reglas de FoodTrack que sirven aquí y dejar las dem�
 
 El Figma no define estos casos; se resuelven antes de la fase que los toca:
 
-- **02b con tipo «Mesa»:** la hoja no dice cómo se elige la mesa. Hoy el tipo Mesa muestra cliente y teléfono, y «Crear orden» va a Tomar pedido como en el prototipo.
+- **02b con tipo «Mesa»:** la hoja no dice cómo se elige la mesa. *Resuelto en la fase 2:* con el tipo Mesa la hoja muestra las mesas libres para elegir una.
 - **02b para llevar:** se ocultan dirección y valor del domicilio (solo aplican a domicilios).
 - **01b «Nuevo» mesero:** no tiene destino en el prototipo; los meseros se crean en Ajustes → Usuarios (fase 1).
 - **Nav del mesero:** el Figma solo dibuja la de 5 pestañas; con 2 pestañas se reparten parejas.
-- **Datos entre pantallas (tramo de diseño):** como en el prototipo, toda mesa abre la orden de ejemplo de la mesa 3 (#0142). En 03 y 04 se puede sumar, quitar y anotar productos, pero esos cambios no pasan a 05, 13 ni 14 hasta la fase 2.
-- **03 · quitar algo ya enviado:** hoy el contador también quita productos que ya están en cocina. Falta decidir si eso se permite o si pide anular con motivo.
+- **Datos entre pantallas:** *resuelto en la fase 2:* 02, 03, 04, 05, 13 y 14 leen y guardan la orden real.
+- **03 · quitar algo ya enviado:** *resuelto en la fase 2 con la regla de FoodTrack:* lo que no se ha enviado se quita con el contador; lo que ya está en cocina abre la hoja «Quitar de la orden», que pide cantidad y motivo y deja registrado quién lo quitó.
 - **03 · buscar producto:** el botón de la lupa no tiene pantalla de resultados en el Figma.
 - **03 · barra de la orden sin productos nuevos:** dice «Todo enviado a cocina» (texto que no está en el Figma).
-- **13 · filtro y «Lista»:** no cambian nada todavía; marcar comandas como listas y filtrarlas llega en la fase 2. La comanda resaltada en naranja se tomó como «no se imprimió»; podría ser también por tiempo de espera.
-- **14 · «Cambiar» impresora:** llega con la conexión Bluetooth (fase 2). El modelo PT-210 es el del prototipo.
+- **13 · filtro y «Lista»:** *resuelto en la fase 2:* el filtro y «Lista» funcionan; una comanda lista muestra «Devolver» (no está en el Figma) por si se marcó por error. La comanda resaltada en naranja es la que no se imprimió.
+- **14 · «Cambiar» impresora:** *resuelto en la fase 2:* abre la lista de equipos emparejados en el Bluetooth del celular. El modelo PT-210 es el del prototipo; el real se confirma con Keimy.
 - **Nombre «Coca-Cola 1,5 L»:** el catálogo, la 13 y la 17 lo escriben con coma; la 05 y la 10 del Figma dicen «1.5 L». Se dejó con coma en todas.
-- **Ticket de comanda:** el Figma lo escribe sin tildes y acorta «1,5 L» a «1,5L» para que quepa en 16 caracteres. La regla para armarlo solo se define en la fase 2; hoy la vista previa muestra el ticket del Figma tal cual.
+- **Ticket de comanda:** *regla definida en la fase 2:* sin tildes, productos en mayúsculas y en letra grande (16 caracteres), «1,5 L» se junta a «1,5L» si no cabe y una palabra corta («al», «de»…) no queda sola al final del renglón. Así sale idéntico al Figma. El pie dice «Caja 1», como el Figma (hay un solo celular).
+- **«2 personas» en la comanda:** la orden puede guardar cuántas personas son, pero ninguna pantalla del Figma lo pregunta; mientras no se anote, ese texto no sale.
+- **«Conectada · papel OK»:** la app no puede saber si hay papel, así que dice solo «Conectada», y solo después de una impresión que salió bien. Antes dice «sin probar» y, si falla, «sin conexión».
+- **Página de códigos:** los tickets van sin tildes; el «·» del Figma se manda en la página PC850, que traen casi todas las térmicas genéricas. Si la del tráiler imprime un símbolo raro, se cambia en la fase 6.
+- **Para llevar y Domicilio con órdenes abiertas:** el prototipo siempre abre 02b. Si ya hay órdenes abiertas de ese tipo, la app primero las lista (para volver a ellas) con un botón para crear otra.
 - **Número Nequi del Figma:** 07, 12 y el recibo traen un número que parece del negocio. Como el repositorio es público, la app muestra **300 000 0000** de ejemplo; el real se escribe en el celular (Ajustes → Medios de pago) y nunca se sube.
 - **06 · dividir cuenta:** se puede elegir entre 1 y 4, pero el Figma no muestra cuánto paga cada parte; el cálculo llega en la fase 3.
 - **06 · recibido menor que el total:** no tiene diseño; hoy el cambio queda en $0. Falta decidir si se avisa o si se bloquea «Confirmar pago».
