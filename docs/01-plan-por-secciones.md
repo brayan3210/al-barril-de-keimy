@@ -88,12 +88,16 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **Página de códigos:** los tickets van sin tildes; el «·» del Figma se manda en la página PC850, que traen casi todas las térmicas genéricas. Si la del tráiler imprime un símbolo raro, se cambia en la fase 6.
 - **Para llevar y Domicilio con órdenes abiertas:** el prototipo siempre abre 02b. Si ya hay órdenes abiertas de ese tipo, la app primero las lista (para volver a ellas) con un botón para crear otra.
 - **Número Nequi del Figma:** 07, 12 y el recibo traen un número que parece del negocio. Como el repositorio es público, la app muestra **300 000 0000** de ejemplo; el real se escribe en el celular (Ajustes → Medios de pago) y nunca se sube.
-- **06 · dividir cuenta:** se puede elegir entre 1 y 4, pero el Figma no muestra cuánto paga cada parte; el cálculo llega en la fase 3.
-- **06 · recibido menor que el total:** no tiene diseño; hoy el cambio queda en $0. Falta decidir si se avisa o si se bloquea «Confirmar pago».
-- **06 · «Pago mixto»:** la nota lo nombra, pero el Figma no tiene botón ni pantalla para él.
-- **07 · QR Bancolombia / Bre-B:** el Figma solo dibuja la vista de Nequi. Tocar el método QR en 06 abre 07 en Nequi y la opción QR del selector todavía no cambia nada.
-- **07 · foto del comprobante:** el botón no hace nada hasta la fase 3.
-- **08 · resumen:** siempre muestra el pago en efectivo del Figma, también si se llega desde Nequi; los datos del pago pasan entre pantallas en la fase 3.
+- **06 · dividir cuenta:** *resuelto en la fase 3:* al dividir entre N se cobra lo que falta en N partes (redondeadas a $100; la última cuadra el total). Debajo del total sale «Parte 1 de 2 · total $82.000» (no está en el Figma).
+- **06 · recibido menor que el total y pago mixto:** *resuelto en la fase 3 con la regla de FoodTrack (la cuenta se cierra solo cuando los pagos suman el total):* si el cliente entrega menos, el botón dice «Registrar abono» y el resto se cobra con otro medio. La nota de 06 ya no nombra un botón «Pago mixto» que no existe: explica cómo hacerlo.
+- **06 · lo recibido:** arranca en «Exacto» (lo más rápido en la caja); los billetes sugeridos siguen como en el Figma.
+- **07 · QR Bancolombia / Bre-B:** *resuelto en la fase 3:* el selector cambia entre Nequi y QR; las dos usan la misma tarjeta con la imagen que el dueño carga en Ajustes → Medios de pago.
+- **07 · sin imagen de QR:** la app no muestra un QR de ejemplo (llevaría el pago a ninguna parte): muestra «Carga la imagen del QR en Ajustes → Medios de pago».
+- **07 · foto del comprobante:** *resuelto en la fase 3:* abre la cámara y la foto queda guardada en el celular con el pago.
+- **08 · resumen:** *resuelto en la fase 3:* muestra el pago real; con varios medios dice «Mixto».
+- **05 · propina:** tocar «Propina sugerida» abre una hoja con «Sin propina» y «10 %» (sin diseño propio). Se suma al total y sale en el recibo.
+- **Medios de pago:** pantalla sin diseño en el Figma: número de Nequi, imagen del QR de Nequi y del QR Bancolombia/Bre-B (de la galería) y «Pedir siempre la referencia».
+- **15 · recibo por WhatsApp:** comparte una imagen del recibo con el menú de Android; el cajero elige WhatsApp y el chat (sin API de pago, como dice el plan).
 - **15 · ícono de «Enviar por WhatsApp»:** el Figma usa el ojo (en 08 usa compartir); se dejó el ojo.
 - **12 · «Usuarios y PIN»:** el Figma dice «Keimy (dueño) · Andrés (mesero)», pero 01b muestra 3 meseros. Con datos reales, la app dice «3 meseros» cuando hay más de uno.
 - **09 · Semana, Mes y Rango:** no tienen diseño; hoy el selector cambia pero los datos siguen siendo los del turno (fase 4).
