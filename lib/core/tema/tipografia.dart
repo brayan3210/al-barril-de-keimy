@@ -36,13 +36,21 @@ abstract final class Tipo {
     alto ?? tamano * 1.2,
   );
 
+  /// Sin [alto], Poppins usa 1.5 del tamaño, el «normal» de Figma.
   static TextStyle poppins(
     double tamano, {
     FontWeight peso = FontWeight.w400,
     Color color = Colores.texto,
     double tracking = 0,
     double? alto,
-  }) => _estilo(Fuentes.poppins, tamano, peso, color, tracking, alto);
+  }) => _estilo(
+    Fuentes.poppins,
+    tamano,
+    peso,
+    color,
+    tracking,
+    alto ?? tamano * 1.5,
+  );
 
   static TextStyle mono(
     double tamano, {

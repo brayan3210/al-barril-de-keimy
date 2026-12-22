@@ -289,8 +289,13 @@ class _Teclado extends StatelessWidget {
     );
     Widget fila(List<Widget> teclas) => Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [teclas[0], const SizedBox(width: 16), teclas[1],
-        const SizedBox(width: 16), teclas[2]],
+      children: [
+        teclas[0],
+        const SizedBox(width: 16),
+        teclas[1],
+        const SizedBox(width: 16),
+        teclas[2],
+      ],
     );
     return Column(
       children: [
@@ -311,7 +316,11 @@ class _Teclado extends StatelessWidget {
             etiqueta: 'Entrar',
             alTocar: alEntrar,
             color: Colores.fuego,
-            child: const IconoSvg(Icono.check, tamano: 26, color: Colores.tinta),
+            child: const IconoSvg(
+              Icono.check,
+              tamano: 26,
+              color: Colores.tinta,
+            ),
           ),
         ]),
       ],

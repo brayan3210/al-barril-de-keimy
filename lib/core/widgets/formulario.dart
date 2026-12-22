@@ -88,9 +88,7 @@ class _CampoTextoState extends State<CampoTexto> {
                     textCapitalization: widget.mayusculas,
                     style: Tipo.poppins(14),
                     cursorColor: Colores.fuego,
-                    decoration: const InputDecoration.collapsed(
-                      hintText: null,
-                    ),
+                    decoration: const InputDecoration.collapsed(hintText: null),
                   ),
                 ),
               ],
@@ -123,7 +121,10 @@ class FormatoMiles extends TextInputFormatter {
 int leerPesos(String texto) =>
     int.tryParse(texto.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
-/// Control segmentado (fondo superficie 2, opción activa naranja).
+/// Control segmentado (opción activa naranja).
+///
+/// Por defecto es el de la hoja de nueva orden (alto 40, fondo superficie 2);
+/// [Segmentado.filtro] es el de Comandas (alto 34, fondo superficie).
 class Segmentado<T> extends StatelessWidget {
   const Segmentado({
     super.key,
@@ -131,20 +132,42 @@ class Segmentado<T> extends StatelessWidget {
     required this.valor,
     required this.etiqueta,
     required this.alCambiar,
-  });
+  }) : _alto = 40,
+       _radio = 14,
+       _radioOpcion = 11,
+       _texto = 13,
+       _fondo = Colores.superficie2;
+
+  const Segmentado.filtro({
+    super.key,
+    required this.opciones,
+    required this.valor,
+    required this.etiqueta,
+    required this.alCambiar,
+  }) : _alto = 34,
+       _radio = 12,
+       _radioOpcion = 9,
+       _texto = 12,
+       _fondo = Colores.superficie;
 
   final List<T> opciones;
   final T valor;
   final String Function(T) etiqueta;
   final ValueChanged<T> alCambiar;
 
+  final double _alto;
+  final double _radio;
+  final double _radioOpcion;
+  final double _texto;
+  final Color _fondo;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colores.superficie2,
-        borderRadius: BorderRadius.circular(14),
+        color: _fondo,
+        borderRadius: BorderRadius.circular(_radio),
       ),
       child: Row(
         children: [
@@ -156,18 +179,18 @@ class Segmentado<T> extends StatelessWidget {
                 selected: opcion == valor,
                 child: Material(
                   color: opcion == valor ? Colores.fuego : Colors.transparent,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(_radioOpcion),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => alCambiar(opcion),
                     child: SizedBox(
-                      height: 40,
+                      height: _alto,
                       child: Center(
                         child: Text(
                           etiqueta(opcion),
                           maxLines: 1,
                           style: Tipo.poppins(
-                            13,
+                            _texto,
                             peso: Peso.semibold,
                             color: opcion == valor
                                 ? Colores.tinta
@@ -182,6 +205,73 @@ class Segmentado<T> extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Interruptor verde del Figma (perilla blanca; apagado sobre superficie 2).
+///
+/// Normal: 46 × 28 (Menú y precios). [Interruptor.pequeno]: 40 × 24
+/// (opciones de impresión).
+class Interruptor extends StatelessWidget {
+  const Interruptor({
+    super.key,
+    required this.valor,
+    required this.alCambiar,
+    required this.etiqueta,
+  }) : _ancho = 46,
+       _alto = 28,
+       _perilla = 22;
+
+  const Interruptor.pequeno({
+    super.key,
+    required this.valor,
+    required this.alCambiar,
+    required this.etiqueta,
+  }) : _ancho = 40,
+       _alto = 24,
+       _perilla = 20;
+
+  final bool valor;
+  final ValueChanged<bool> alCambiar;
+  final String etiqueta;
+
+  final double _ancho;
+  final double _alto;
+  final double _perilla;
+
+  @override
+  Widget build(BuildContext context) {
+    final margen = (_alto - _perilla) / 2;
+    return Semantics(
+      toggled: valor,
+      label: etiqueta,
+      child: GestureDetector(
+        onTap: () => alCambiar(!valor),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: _ancho,
+          height: _alto,
+          padding: EdgeInsets.all(margen),
+          decoration: BoxDecoration(
+            color: valor ? Colores.pagado : Colores.superficie2,
+            borderRadius: BorderRadius.circular(_alto / 2),
+          ),
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            alignment: valor ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              width: _perilla,
+              height: _perilla,
+              decoration: const BoxDecoration(
+                color: Colores.blanco,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

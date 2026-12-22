@@ -31,15 +31,11 @@ class Sesion extends ChangeNotifier {
 
 /// Pone la [Sesion] al alcance de cualquier pantalla.
 class AlcanceSesion extends InheritedNotifier<Sesion> {
-  const AlcanceSesion({
-    super.key,
-    required Sesion sesion,
-    required super.child,
-  }) : super(notifier: sesion);
+  const AlcanceSesion({super.key, required Sesion sesion, required super.child})
+    : super(notifier: sesion);
 
   static Sesion de(BuildContext context) {
-    final alcance = context
-        .dependOnInheritedWidgetOfExactType<AlcanceSesion>();
+    final alcance = context.dependOnInheritedWidgetOfExactType<AlcanceSesion>();
     assert(alcance != null, 'Falta AlcanceSesion arriba en el árbol');
     return alcance!.notifier!;
   }

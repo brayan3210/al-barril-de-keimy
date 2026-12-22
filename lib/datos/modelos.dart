@@ -38,3 +38,110 @@ enum TipoOrden {
 
   final String etiqueta;
 }
+
+enum Categoria {
+  alBarril('Al barril'),
+  cervezas('Cervezas'),
+  gaseosas('Gaseosas'),
+  promos('Promos');
+
+  const Categoria(this.etiqueta);
+
+  final String etiqueta;
+}
+
+class Producto {
+  const Producto(this.nombre, this.precio, this.categoria);
+
+  final String nombre;
+
+  /// Precio en pesos.
+  final int precio;
+  final Categoria categoria;
+}
+
+/// Un producto pedido, con su cantidad y notas para cocina.
+class LineaOrden {
+  const LineaOrden({
+    required this.producto,
+    this.cantidad = 1,
+    this.notas = const [],
+    this.enviada,
+  });
+
+  final Producto producto;
+  final int cantidad;
+  final List<String> notas;
+
+  /// Hora en que salió a cocina; `null` si es nueva y no se ha enviado.
+  final DateTime? enviada;
+
+  bool get esNueva => enviada == null;
+  int get total => producto.precio * cantidad;
+
+  LineaOrden copiar({int? cantidad, List<String>? notas}) => LineaOrden(
+    producto: producto,
+    cantidad: cantidad ?? this.cantidad,
+    notas: notas ?? this.notas,
+    enviada: enviada,
+  );
+}
+
+class Orden {
+  const Orden({
+    required this.numero,
+    required this.mesa,
+    required this.mesero,
+    required this.abierta,
+    required this.duracion,
+    required this.envios,
+    required this.lineas,
+    this.propina = 0,
+  });
+
+  final int numero;
+  final int mesa;
+  final Mesero mesero;
+  final DateTime abierta;
+
+  /// Tiempo que lleva abierta.
+  final Duration duracion;
+
+  /// Comandas ya enviadas a cocina.
+  final int envios;
+  final List<LineaOrden> lineas;
+  final int propina;
+
+  /// `#0142`
+  String get codigo => '#${numero.toString().padLeft(4, '0')}';
+
+  int get subtotal => lineas.fold(0, (s, l) => s + l.total);
+  int get total => subtotal + propina;
+  List<LineaOrden> get nuevas => lineas.where((l) => l.esNueva).toList();
+}
+
+/// Una comanda en la cola de cocina.
+class Comanda {
+  const Comanda({
+    required this.titulo,
+    required this.responsable,
+    required this.espera,
+    required this.lineas,
+    this.impresa,
+  });
+
+  /// `MESA 7 · ENVÍO #1`, `PARA LLEVAR #0145`.
+  final String titulo;
+
+  /// `Mesero: Andrés`, `Cliente: Carlos`.
+  final String responsable;
+
+  /// Tiempo desde que se envió.
+  final Duration espera;
+  final List<LineaOrden> lineas;
+
+  /// Hora en que salió impresa; `null` si la impresora falló.
+  final DateTime? impresa;
+
+  bool get fallo => impresa == null;
+}

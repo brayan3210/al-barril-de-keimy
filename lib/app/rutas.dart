@@ -6,6 +6,10 @@ import '../pantallas/acceso_y_mesas/pagina_ingreso.dart';
 import '../pantallas/acceso_y_mesas/pagina_mesas.dart';
 import '../pantallas/acceso_y_mesas/pagina_pin.dart';
 import '../pantallas/pagina_pendiente.dart';
+import '../pantallas/pedido_y_comanda/pagina_comandas.dart';
+import '../pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
+import '../pantallas/pedido_y_comanda/pagina_revisar_orden.dart';
+import '../pantallas/pedido_y_comanda/pagina_tomar_pedido.dart';
 import '../pantallas/sistema_visual/pagina_sistema_visual.dart';
 
 /// Direcciones de las pantallas. Los números son los del Figma.
@@ -21,6 +25,10 @@ abstract final class Rutas {
   static const tomarPedido = '/pedido'; // 03 (04 es una hoja)
   static const revisarOrden = '/orden'; // 05
   static const comandas = '/comandas'; // 13
+  static const imprimirComanda = '/comanda'; // 14
+
+  // 3 · Cobro
+  static const cobrar = '/cobro'; // 06
 
   // 4 · Administración
   static const ventas = '/ventas'; // 09
@@ -54,31 +62,24 @@ GoRouter crearRouter({String? inicio}) {
       ),
       GoRoute(
         path: Rutas.tomarPedido,
-        builder: (_, _) => const PaginaPendiente(
-          numero: '03',
-          titulo: 'Tomar pedido',
-          seccion: 2,
-        ),
+        builder: (_, _) => const PaginaTomarPedido(),
       ),
       GoRoute(
         path: Rutas.revisarOrden,
-        builder: (_, _) => const PaginaPendiente(
-          numero: '05',
-          titulo: 'Revisar orden',
-          seccion: 2,
-        ),
+        builder: (_, _) => const PaginaRevisarOrden(),
       ),
       GoRoute(
         path: Rutas.comandas,
-        pageBuilder: (_, e) => _sinTransicion(
-          e,
-          const PaginaPendiente(
-            numero: '13',
-            titulo: 'Comandas',
-            seccion: 2,
-            pestana: Pestana.comandas,
-          ),
-        ),
+        pageBuilder: (_, e) => _sinTransicion(e, const PaginaComandas()),
+      ),
+      GoRoute(
+        path: Rutas.imprimirComanda,
+        builder: (_, _) => const PaginaImprimirComanda(),
+      ),
+      GoRoute(
+        path: Rutas.cobrar,
+        builder: (_, _) =>
+            const PaginaPendiente(numero: '06', titulo: 'Cobrar', seccion: 3),
       ),
       GoRoute(
         path: Rutas.ventas,

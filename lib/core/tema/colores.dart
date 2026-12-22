@@ -21,6 +21,9 @@ abstract final class Colores {
   /// Texto oscuro sobre botones de color (fuego, dorado).
   static const tinta = Color(0xFF111111);
 
+  /// Texto secundario sobre la barra naranja del pedido.
+  static const tintaFuego = Color(0xFF3B1A06);
+
   // Marca y estados
   static const fuego = Color(0xFFF97316);
   static const brasa = Color(0xFFEA580C);
@@ -39,15 +42,29 @@ abstract final class Colores {
   static const fuego15 = Color(0x26F97316);
   static const fuego16 = Color(0x29F97316);
   static const fuego18 = Color(0x2EF97316);
+  static const fuego60 = Color(0x99F97316);
   static const fuego90 = Color(0xE6F97316);
   static const dorado12 = Color(0x1FFBBF24);
   static const dorado14 = Color(0x24FBBF24);
   static const dorado90 = Color(0xE6FBBF24);
+  static const pagado10 = Color(0x1A22C55E);
+  static const pagado12 = Color(0x1F22C55E);
   static const pagado14 = Color(0x2422C55E);
   static const pagado35 = Color(0x5922C55E);
 
   /// Fondo oscuro detrás de las hojas inferiores.
   static const velo = Color(0x9E000000);
+
+  /// Velo de la hoja «Nota para cocina» (04), un poco más claro.
+  static const velo60 = Color(0x99000000);
+
+  /// Etiqueta sobre la vista previa del ticket («Tamaño real 58 mm»).
+  static const veloEtiqueta = Color(0x8C000000);
+
+  // Ticket térmico
+  static const papel = Color(0xFFFCFBF7);
+  static const tintaTicket = Color(0xFF121212);
+  static const sombraTicket = Color(0x80000000);
 
   /// Sombra del botón flotante «Nueva orden».
   static const sombraFuego = Color(0x66FA7317);

@@ -45,6 +45,14 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **02b para llevar:** se ocultan dirección y valor del domicilio (solo aplican a domicilios).
 - **01b «Nuevo» mesero:** no tiene destino en el prototipo; los meseros se crean en Ajustes → Usuarios (fase 1).
 - **Nav del mesero:** el Figma solo dibuja la de 5 pestañas; con 2 pestañas se reparten parejas.
+- **Datos entre pantallas (tramo de diseño):** como en el prototipo, toda mesa abre la orden de ejemplo de la mesa 3 (#0142). En 03 y 04 se puede sumar, quitar y anotar productos, pero esos cambios no pasan a 05, 13 ni 14 hasta la fase 2.
+- **03 · quitar algo ya enviado:** hoy el contador también quita productos que ya están en cocina. Falta decidir si eso se permite o si pide anular con motivo.
+- **03 · buscar producto:** el botón de la lupa no tiene pantalla de resultados en el Figma.
+- **03 · barra de la orden sin productos nuevos:** dice «Todo enviado a cocina» (texto que no está en el Figma).
+- **13 · filtro y «Lista»:** no cambian nada todavía; marcar comandas como listas y filtrarlas llega en la fase 2. La comanda resaltada en naranja se tomó como «no se imprimió»; podría ser también por tiempo de espera.
+- **14 · «Cambiar» impresora:** llega con la conexión Bluetooth (fase 2). El modelo PT-210 es el del prototipo.
+- **Nombre «Coca-Cola 1,5 L»:** el catálogo y la pantalla 13 lo escriben con coma; la 05 del Figma dice «1.5 L». Se dejó con coma en todas.
+- **Ticket de comanda:** el Figma lo escribe sin tildes y acorta «1,5 L» a «1,5L» para que quepa en 16 caracteres. La regla para armarlo solo se define en la fase 2; hoy la vista previa muestra el ticket del Figma tal cual.
 
 ## Pendientes por confirmar con Keimy (del plan)
 

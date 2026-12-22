@@ -1,7 +1,9 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tema/colores.dart';
 import '../tema/tipografia.dart';
+import 'botones.dart';
 import 'icono.dart';
 
 /// Encabezado de las pantallas de pestaña: línea de contexto (Poppins 12) y
@@ -40,31 +42,106 @@ class Encabezado extends StatelessWidget {
   }
 }
 
-/// Aviso del respaldo en Drive («Respaldado» en verde).
-class ChipRespaldo extends StatelessWidget {
-  const ChipRespaldo({super.key});
+/// Encabezado de las pantallas de detalle: botón atrás, título Bebas 30 y
+/// una línea de contexto, con un control opcional a la derecha.
+///
+/// Atrás vuelve a la pantalla anterior; si se llegó directo (por ejemplo
+/// con `--route`), va a [siNoHayAnterior].
+class EncabezadoConAtras extends StatelessWidget {
+  const EncabezadoConAtras({
+    super.key,
+    required this.titulo,
+    required this.subtitulo,
+    required this.siNoHayAnterior,
+    this.derecha,
+  });
+
+  final String titulo;
+  final String subtitulo;
+  final String siNoHayAnterior;
+  final Widget? derecha;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        BotonIcono.atras(
+          alTocar: () =>
+              context.canPop() ? context.pop() : context.go(siNoHayAnterior),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Tipo.bebas(30, tracking: 0.02),
+              ),
+              Text(
+                subtitulo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Tipo.poppins(12, color: Colores.texto2),
+              ),
+            ],
+          ),
+        ),
+        if (derecha != null) ...[const SizedBox(width: 12), derecha!],
+      ],
+    );
+  }
+}
+
+/// Chip pequeño con ícono y texto de estado (Respaldado, Impresora OK).
+class ChipAviso extends StatelessWidget {
+  const ChipAviso({
+    super.key,
+    required this.icono,
+    required this.texto,
+    this.tamanoIcono = 16,
+    this.color = Colores.pagado,
+    this.fondo = Colores.superficie,
+  });
+
+  final Icono icono;
+  final String texto;
+  final double tamanoIcono;
+  final Color color;
+  final Color fondo;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colores.superficie,
+        color: fondo,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const IconoSvg(Icono.cloud, tamano: 16, color: Colores.pagado),
+          IconoSvg(icono, tamano: tamanoIcono, color: color),
           const SizedBox(width: 6),
           Text(
-            'Respaldado',
-            style: Tipo.poppins(11, peso: Peso.medium, color: Colores.pagado),
+            texto,
+            style: Tipo.poppins(11, peso: Peso.medium, color: color),
           ),
         ],
       ),
     );
   }
+}
+
+/// Aviso del respaldo en Drive («Respaldado» en verde).
+class ChipRespaldo extends StatelessWidget {
+  const ChipRespaldo({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const ChipAviso(icono: Icono.cloud, texto: 'Respaldado');
 }
 
 /// Círculo de 40 px con el ícono de usuario.

@@ -56,7 +56,10 @@ class NavInferior extends StatelessWidget {
         builder: (context, limites) {
           // 70 px por pestaña como en el Figma; en pantallas angostas se
           // reparten el ancho para no desbordarse.
-          final ancho = math.min(70.0, limites.maxWidth / Pestana.values.length);
+          final ancho = math.min(
+            70.0,
+            limites.maxWidth / Pestana.values.length,
+          );
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: pestanas.length > 2
