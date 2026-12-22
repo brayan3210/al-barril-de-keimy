@@ -30,8 +30,9 @@ lib/
     sesion.dart             rol activo: dueño (Google) o mesero (PIN)
   core/
     tema/                   colores, tipografía y tema (tokens del Figma)
-    formato/                pesos colombianos ($54.000)
-    widgets/                componentes compartidos: ícono, logo, botones, nav
+    formato/                pesos colombianos ($54.000) y horas (6:02 p. m.)
+    widgets/                componentes compartidos: ícono, logo, botones,
+                            contador, campos, hojas, encabezados, ticket, nav
   datos/                    modelos y datos de muestra (→ repositorios drift en fase 1)
   pantallas/
     pagina_pendiente.dart   marcador de pantallas que llegan en otra sección

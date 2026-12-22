@@ -20,13 +20,13 @@ Todo corre **en el celular**: sin PC, sin servidor y sin mensualidad. Los datos 
 
 El trabajo va por **secciones**, cada una en su propia rama y con su etiqueta de versión. El detalle está en [docs/01-plan-por-secciones.md](docs/01-plan-por-secciones.md).
 
-| Versión | Sección | Contenido |
-| --- | --- | --- |
-| v0.1.0 | 0 · Sistema visual | Colores, tipografía, íconos, logo, nav inferior |
-| v0.2.0 | 1 · Acceso y mesas | 01 Ingreso, 01b PIN, 02 Mesas, 02b Nueva orden |
-| v0.3.0 | 2 · Pedido y comanda | 03, 04, 05, 13, 14 y ticket de comanda |
-| v0.4.0 | 3 · Cobro de mesa | 06, 07, 08, 15 y ticket de recibo |
-| v0.5.0 | 4 · Administración | 09, 10, 11, 12, 16, 16b, 17 y ticket de cierre |
+| Versión | Sección | Contenido | Estado |
+| --- | --- | --- | --- |
+| v0.1.0 | 0 · Sistema visual | Colores, tipografía, íconos, logo, nav inferior | Lista |
+| v0.2.0 | 1 · Acceso y mesas | 01 Ingreso, 01b PIN, 02 Mesas, 02b Nueva orden | Lista |
+| v0.3.0 | 2 · Pedido y comanda | 03, 04, 05, 13, 14 y ticket de comanda | Lista |
+| v0.4.0 | 3 · Cobro de mesa | 06, 07, 08, 15 y ticket de recibo | Pendiente |
+| v0.5.0 | 4 · Administración | 09, 10, 11, 12, 16, 16b, 17 y ticket de cierre | Pendiente |
 
 Las secciones de diseño usan **datos de muestra** (los mismos del Figma). La lógica real (base local, impresora, pagos, respaldo) llega en las fases siguientes.
 
