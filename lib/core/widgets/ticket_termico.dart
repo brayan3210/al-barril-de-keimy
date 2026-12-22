@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tema/colores.dart';
 import '../tema/tipografia.dart';
+import 'logo.dart';
 
 /// Cómo se imprime una línea del ticket de 58 mm.
 enum EstiloTicket {
@@ -35,9 +36,12 @@ class LineaTicket {
 /// (los 384 puntos de la impresora) y 20 de margen a cada lado. Para la vista
 /// previa se escala con [FittedBox].
 class TicketTermico extends StatelessWidget {
-  const TicketTermico({super.key, required this.lineas});
+  const TicketTermico({super.key, required this.lineas, this.logo = false});
 
   final List<LineaTicket> lineas;
+
+  /// Logo en blanco y negro centrado arriba (recibo).
+  final bool logo;
 
   static const ancho = 424.0;
 
@@ -76,6 +80,14 @@ class TicketTermico extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (logo)
+            const SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Center(child: LogoMono(ancho: 260)),
+              ),
+            ),
           for (final l in lineas)
             switch (l.estilo) {
               EstiloTicket.normal => texto(l.texto, normal),

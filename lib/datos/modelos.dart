@@ -145,3 +145,16 @@ class Comanda {
 
   bool get fallo => impresa == null;
 }
+
+enum MedioPago {
+  efectivo('Efectivo', 'Caja'),
+  nequi('Nequi', 'Transferencia'),
+  qr('QR', 'Bancolombia');
+
+  const MedioPago(this.nombre, this.detalle);
+
+  final String nombre;
+
+  /// Segunda línea de la tarjeta del medio de pago.
+  final String detalle;
+}

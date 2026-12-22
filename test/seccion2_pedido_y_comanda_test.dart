@@ -1,5 +1,6 @@
 import 'package:al_barril_keimy/app/rutas.dart';
 import 'package:al_barril_keimy/app/sesion.dart';
+import 'package:al_barril_keimy/pantallas/cobro/pagina_cobrar.dart';
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/hoja_nota_cocina.dart';
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_comandas.dart';
 import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
@@ -70,7 +71,7 @@ void main() {
       await tester.pumpWidget(appEn(Rutas.revisarOrden));
       await tester.tap(find.text('Cobrar mesa'));
       await tester.pumpAndSettle();
-      expect(find.text('COBRAR'), findsOneWidget);
+      expect(find.byType(PaginaCobrar), findsOneWidget);
     });
 
     testWidgets('reintentar la comanda fallida abre la vista previa', (

@@ -34,7 +34,10 @@ class Pulsable extends StatelessWidget {
       borderRadius: BorderRadius.circular(radio),
       side: borde ?? BorderSide.none,
     );
+    // container: dentro de una lista, sin esto TalkBack lee el botón junto
+    // con el texto de al lado (p. ej. «Atrás» con el título).
     return Semantics(
+      container: true,
       button: alTocar != null,
       selected: seleccionado,
       label: etiqueta,
@@ -59,6 +62,7 @@ class BotonPrimario extends StatelessWidget {
     this.alto = 56,
     this.radio = 16,
     this.color = Colores.fuego,
+    this.colorTexto = Colores.tinta,
     this.tamanoIcono = 22,
     this.separacion = 8,
   });
@@ -70,6 +74,9 @@ class BotonPrimario extends StatelessWidget {
   final double alto;
   final double radio;
   final Color color;
+
+  /// Texto e ícono: tinta sobre fuego o verde, blanco sobre Nequi.
+  final Color colorTexto;
   final double tamanoIcono;
   final double separacion;
 
@@ -86,7 +93,7 @@ class BotonPrimario extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icono != null) ...[
-              IconoSvg(icono!, tamano: tamanoIcono, color: Colores.tinta),
+              IconoSvg(icono!, tamano: tamanoIcono, color: colorTexto),
               SizedBox(width: separacion),
             ],
             Flexible(
@@ -94,7 +101,7 @@ class BotonPrimario extends StatelessWidget {
                 texto,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Tipo.poppins(16, peso: Peso.bold, color: Colores.tinta),
+                style: Tipo.poppins(16, peso: Peso.bold, color: colorTexto),
               ),
             ),
           ],
@@ -115,6 +122,8 @@ class BotonContorno extends StatelessWidget {
     this.icono,
     this.ancho = double.infinity,
     this.alto = 56,
+    this.radio = 16,
+    this.fondo,
     this.color = Colores.texto,
     this.colorBorde = Colores.borde,
     this.grosorBorde = 1.5,
@@ -129,6 +138,10 @@ class BotonContorno extends StatelessWidget {
   final Icono? icono;
   final double ancho;
   final double alto;
+  final double radio;
+
+  /// Relleno opcional (superficie en «Pago registrado»).
+  final Color? fondo;
   final Color color;
   final Color colorBorde;
   final double grosorBorde;
@@ -144,7 +157,8 @@ class BotonContorno extends StatelessWidget {
       height: alto,
       child: Pulsable(
         alTocar: alTocar,
-        radio: 16,
+        color: fondo,
+        radio: radio,
         borde: BorderSide(color: colorBorde, width: grosorBorde),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

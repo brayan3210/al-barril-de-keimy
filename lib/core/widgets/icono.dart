@@ -7,19 +7,22 @@ import 'package:material_ui/material_ui.dart';
 /// trazos de una versión anterior de Lucide (por ejemplo el gráfico y los
 /// deslizadores): así quedan idénticos.
 ///
-/// Las variantes `…Grueso` tienen el trazo más grueso (2.5 en vez de 2), como
-/// los botones naranja del pedido.
+/// Las variantes `…Grueso` tienen el trazo más grueso, como los botones
+/// naranja del pedido (2.5 en vez de 2) o el check de pago registrado (3).
 enum Icono {
   alert,
   back,
   bag,
   bike,
   bt,
+  camera,
   cash,
   chart,
   check,
+  checkGrueso,
   clock,
   cloud,
+  copy,
   del,
   eye,
   flame,
@@ -27,6 +30,7 @@ enum Icono {
   /// «G» de Google a color: se dibuja sin [IconoSvg.color].
   google,
   grid,
+  info,
   lock,
   minus,
   minusGrueso,
@@ -37,12 +41,15 @@ enum Icono {
   plus,
   plusGrueso,
   printer,
+  qr,
   refresh,
   right,
   scissors,
   search,
+  share,
   sliders,
   user,
+  users,
   wifioff,
   x;
 

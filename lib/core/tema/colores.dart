@@ -46,11 +46,16 @@ abstract final class Colores {
   static const fuego90 = Color(0xE6F97316);
   static const dorado12 = Color(0x1FFBBF24);
   static const dorado14 = Color(0x24FBBF24);
+  static const dorado10 = Color(0x1AFBBF24);
+  static const dorado35 = Color(0x59FBBF24);
   static const dorado90 = Color(0xE6FBBF24);
   static const pagado10 = Color(0x1A22C55E);
   static const pagado12 = Color(0x1F22C55E);
   static const pagado14 = Color(0x2422C55E);
+  static const pagado16 = Color(0x2922C55E);
+  static const pagado18 = Color(0x2E22C55E);
   static const pagado35 = Color(0x5922C55E);
+  static const nequi18 = Color(0x2EDA0081);
 
   /// Fondo oscuro detrás de las hojas inferiores.
   static const velo = Color(0x9E000000);

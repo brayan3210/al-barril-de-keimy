@@ -25,7 +25,7 @@ El trabajo va por **secciones**, cada una en su propia rama y con su etiqueta de
 | v0.1.0 | 0 · Sistema visual | Colores, tipografía, íconos, logo, nav inferior | Lista |
 | v0.2.0 | 1 · Acceso y mesas | 01 Ingreso, 01b PIN, 02 Mesas, 02b Nueva orden | Lista |
 | v0.3.0 | 2 · Pedido y comanda | 03, 04, 05, 13, 14 y ticket de comanda | Lista |
-| v0.4.0 | 3 · Cobro de mesa | 06, 07, 08, 15 y ticket de recibo | Pendiente |
+| v0.4.0 | 3 · Cobro de mesa | 06, 07, 08, 15 y ticket de recibo | Lista |
 | v0.5.0 | 4 · Administración | 09, 10, 11, 12, 16, 16b, 17 y ticket de cierre | Pendiente |
 
 Las secciones de diseño usan **datos de muestra** (los mismos del Figma). La lógica real (base local, impresora, pagos, respaldo) llega en las fases siguientes.

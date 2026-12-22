@@ -53,6 +53,14 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **14 · «Cambiar» impresora:** llega con la conexión Bluetooth (fase 2). El modelo PT-210 es el del prototipo.
 - **Nombre «Coca-Cola 1,5 L»:** el catálogo y la pantalla 13 lo escriben con coma; la 05 del Figma dice «1.5 L». Se dejó con coma en todas.
 - **Ticket de comanda:** el Figma lo escribe sin tildes y acorta «1,5 L» a «1,5L» para que quepa en 16 caracteres. La regla para armarlo solo se define en la fase 2; hoy la vista previa muestra el ticket del Figma tal cual.
+- **Número Nequi del Figma:** 07 y el recibo traen un número que parece del negocio. Como el repositorio es público, la app muestra **300 000 0000** de ejemplo; el real se escribe en el celular (Ajustes → Medios de pago) y nunca se sube.
+- **06 · dividir cuenta:** se puede elegir entre 1 y 4, pero el Figma no muestra cuánto paga cada parte; el cálculo llega en la fase 3.
+- **06 · recibido menor que el total:** no tiene diseño; hoy el cambio queda en $0. Falta decidir si se avisa o si se bloquea «Confirmar pago».
+- **06 · «Pago mixto»:** la nota lo nombra, pero el Figma no tiene botón ni pantalla para él.
+- **07 · QR Bancolombia / Bre-B:** el Figma solo dibuja la vista de Nequi. Tocar el método QR en 06 abre 07 en Nequi y la opción QR del selector todavía no cambia nada.
+- **07 · foto del comprobante:** el botón no hace nada hasta la fase 3.
+- **08 · resumen:** siempre muestra el pago en efectivo del Figma, también si se llega desde Nequi; los datos del pago pasan entre pantallas en la fase 3.
+- **15 · ícono de «Enviar por WhatsApp»:** el Figma usa el ojo (en 08 usa compartir); se dejó el ojo.
 
 ## Pendientes por confirmar con Keimy (del plan)
 
