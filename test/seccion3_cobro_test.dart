@@ -35,7 +35,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), '120000');
       await tester.pump();
-      expect(find.text('120.000'), findsOneWidget);
+      expect(find.text(r'$120.000'), findsOneWidget);
       expect(find.text(r'$38.000'), findsOneWidget);
     });
 

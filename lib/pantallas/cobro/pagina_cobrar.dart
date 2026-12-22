@@ -36,7 +36,7 @@ class _PaginaCobrarState extends State<PaginaCobrar> {
   final _orden = Muestra.ordenMesa3;
   var _personas = 1;
   late final _recibido = TextEditingController(
-    text: miles(Muestra.recibidoEfectivo),
+    text: cop(Muestra.recibidoEfectivo),
   );
 
   @override
@@ -336,12 +336,11 @@ class _EfectivoRecibido extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Text(r'$', style: Tipo.bebas(30)),
                 Expanded(
                   child: TextField(
                     controller: controlador,
                     keyboardType: TextInputType.number,
-                    inputFormatters: [FormatoMiles()],
+                    inputFormatters: [FormatoMiles(signo: true)],
                     style: Tipo.bebas(30),
                     cursorColor: Colores.fuego,
                     decoration: const InputDecoration.collapsed(hintText: null),
@@ -359,7 +358,7 @@ class _EfectivoRecibido extends StatelessWidget {
                 _ChipBillete(
                   texto: o.texto,
                   activo: recibido == o.valor,
-                  alTocar: () => controlador.text = miles(o.valor),
+                  alTocar: () => controlador.text = cop(o.valor),
                 ),
               ],
             ],
