@@ -32,7 +32,8 @@ lib/
     tema/                   colores, tipografía y tema (tokens del Figma)
     formato/                pesos colombianos ($54.000) y horas (6:02 p. m.)
     widgets/                componentes compartidos: ícono, logo, botones,
-                            contador, campos, hojas, encabezados, ticket, nav
+                            contador, campos, hojas, encabezados, ticket,
+                            vista de impresión, nav
   datos/                    modelos y datos de muestra (→ repositorios drift en fase 1)
   pantallas/
     pagina_pendiente.dart   marcador de pantallas que llegan en otra sección
@@ -59,6 +60,7 @@ test/
 - **Estados con color y texto**, nunca solo color (Libre / Ocupada / Por cobrar).
 - **Precios siempre visibles** y en COP con `cop()`.
 - Medidas del Figma: pantalla de 390 px, márgenes laterales de 20 px, radios de 14 a 20 px.
+- **Textos siempre con `Tipo`**: fija el espaciado de letras (si no, se hereda el 0.25 del tema Material y el texto sale más ancho que en el Figma) y la altura de línea «normal» de Figma redondeada al píxel (Poppins 11 → 17, Bebas 36 → 43).
 
 ## Agregar una pantalla
 
@@ -77,6 +79,8 @@ Las pruebas dibujan cada pantalla en un teléfono de 390 × 844 con las fuentes 
 flutter test                    # compara contra las capturas guardadas
 flutter test --update-goldens   # vuelve a generar las capturas tras un cambio a propósito
 ```
+
+Las pruebas no tienen las fuentes del sistema: un carácter que no está en Poppins (como «→» en 07) sale como un cuadro en la captura, pero en el celular Android lo dibuja con su fuente del sistema.
 
 ## Probar en el celular
 
