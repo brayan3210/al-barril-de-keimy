@@ -15,6 +15,7 @@ import '../../core/widgets/nav_inferior.dart';
 import '../../datos/modelos.dart';
 import '../../datos/muestra.dart';
 import 'hoja_nueva_orden.dart';
+import 'hoja_sesion.dart';
 
 /// 02 · Mesas (inicio).
 ///
@@ -39,7 +40,10 @@ class PaginaMesas extends StatelessWidget {
           Encabezado(
             contexto: 'Turno abierto · ${horaCorta(Muestra.turnoAbierto)}',
             titulo: 'MESAS',
-            derecha: const [ChipRespaldo(), AvatarUsuario()],
+            derecha: [
+              const ChipRespaldo(),
+              AvatarUsuario(alTocar: () => abrirHojaSesion(context)),
+            ],
           ),
           const SizedBox(height: 10),
           Wrap(
