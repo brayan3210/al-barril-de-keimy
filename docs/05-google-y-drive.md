@@ -65,10 +65,19 @@ Sin ese archivo la app compila, pero «Continuar con Google» dice que falta con
 
 ## 5. Cómo entra el dueño
 
-- **Primera vez en un celular nuevo:** la cuenta de Google con que se entra queda registrada como la del dueño.
+- **Primera vez en un celular nuevo:** la cuenta de Google con que se entra queda registrada como la del dueño. Si en Drive hay respaldos de esa cuenta, la app ofrece restaurar el más reciente.
 - **Después:** solo esa cuenta entra como dueño. Otra cuenta ve el aviso «Esa cuenta no es la del dueño de este celular».
 - **Sin internet:** Google no puede verificar a nadie sin conexión. Por eso el dueño puede ponerse un PIN en **Ajustes → Usuarios y PIN** y entrar con él desde «Entrar con PIN de mesero».
 - **Cerrar sesión:** desde el avatar de Mesas o la cuenta en Ajustes. Los datos se quedan en el celular.
+
+## 6. Respaldos en Drive
+
+- Se sube una copia de la base local:
+  - al cerrar caja (si el respaldo está activo en Ajustes);
+  - con «Respaldar ahora».
+- Se conservan los respaldos de los **últimos 30 días** y **uno por mes**; los demás se borran solos.
+- **Restaurar** reemplaza la base del celular por el respaldo elegido. Antes de hacerlo, la app guarda una copia de la base actual en el mismo celular.
+- Las fotos (comprobantes de pago y facturas de mercancía) se quedan en el celular: el respaldo lleva solo la base.
 
 ## Errores comunes
 

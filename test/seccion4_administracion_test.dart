@@ -8,6 +8,7 @@ import 'package:al_barril_keimy/pantallas/administracion/pagina_inventario.dart'
 import 'package:al_barril_keimy/pantallas/administracion/pagina_menu.dart';
 import 'package:al_barril_keimy/pantallas/administracion/pagina_ventas.dart';
 import 'package:al_barril_keimy/datos/base/base_datos.dart';
+import 'package:al_barril_keimy/datos/repos/repo_inventario.dart';
 import 'package:al_barril_keimy/datos/repos/repo_ordenes.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -117,26 +118,81 @@ void main() {
       );
     });
 
-    testWidgets('inventario → entrada de mercancía → guardar', (tester) async {
+    testWidgets('inventario → entrada de mercancía → suma al stock', (
+      tester,
+    ) async {
       usarTelefonoFigma(tester);
-      await tester.pumpWidget(await appEn(Rutas.inventario));
+      final s = await serviciosDemo();
+      await tester.pumpWidget(await appEn(Rutas.inventario, servicios: s));
+      await tester.pumpAndSettle();
       expect(find.text('3 productos por agotarse'), findsOneWidget);
       expect(find.text('Bajo stock · 3'), findsOneWidget);
 
       await tester.tap(find.text('Entrada de mercancía'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaEntradaMercancia), findsOneWidget);
-      expect(find.text(r'$502.400'), findsOneWidget);
 
-      // Una Coca-Cola más (costo $5.200).
-      await tester.tap(find.bySemanticsLabel('Agregar uno').first);
-      await tester.pump();
-      expect(find.text('+25'), findsOneWidget);
-      expect(find.text(r'$507.600'), findsOneWidget);
+      await tester.tap(find.text('Agregar producto'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Heineken').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '2900');
+      await tester.tap(find.text('Agregar'));
+      await tester.pumpAndSettle();
+      expect(find.text('+1'), findsOneWidget);
+      for (var i = 0; i < 23; i++) {
+        await tester.tap(find.bySemanticsLabel('Agregar uno').first);
+        await tester.pump();
+      }
+      expect(find.text('+24'), findsOneWidget);
+      expect(find.text(r'$69.600'), findsOneWidget);
 
       await tester.tap(find.text('Guardar entrada'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaInventario), findsOneWidget);
+      // Heineken pasó de 6 a 30 y ya no está en el mínimo.
+      expect(find.text('2 productos por agotarse'), findsOneWidget);
+      final heineken = await (s.db.select(
+        s.db.insumos,
+      )..where((i) => i.nombre.equals('Heineken'))).getSingle();
+      expect(heineken.stock, 30);
+      expect(heineken.costo, 2900);
+    });
+
+    testWidgets('el conteo físico ajusta el stock', (tester) async {
+      usarTelefonoFigma(tester);
+      final s = await serviciosDemo();
+      await tester.pumpWidget(await appEn(Rutas.inventario, servicios: s));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chorizo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '38');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(find.text('38 UND'), findsNothing);
+      expect(find.text('38 und'), findsOneWidget);
+      final ajuste = await (s.db.select(
+        s.db.movimientos,
+      )..where((m) => m.tipo.equalsValue(TipoMovimiento.ajuste))).getSingle();
+      expect(ajuste.cantidad, -2);
+    });
+
+    testWidgets('el filtro «Bajo stock» y la búsqueda', (tester) async {
+      usarTelefonoFigma(tester);
+      await tester.pumpWidget(await appEn(Rutas.inventario));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bajo stock · 3'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chorizo'), findsNothing);
+      expect(find.text('Carne de res'), findsOneWidget);
+
+      await tester.tap(find.text('Todo'));
+      await tester.tap(find.bySemanticsLabel('Buscar insumo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'pan');
+      await tester.pumpAndSettle();
+      expect(find.text('Pan hamburguesa'), findsOneWidget);
+      expect(find.text('Chorizo'), findsNothing);
     });
 
     testWidgets('ajustes → menú y precios → atrás', (tester) async {
@@ -221,11 +277,40 @@ void main() {
       await capturar(tester, '16b_imprimir_cierre');
     });
 
+    testWidgets('17 entrada mercancia', (tester) async {
+      usarTelefonoFigma(tester);
+      final s = await serviciosDemo();
+      final insumos = {
+        for (final i in await s.db.select(s.db.insumos).get()) i.nombre: i,
+      };
+      LineaEntrada linea(String nombre, double cantidad, int costo) =>
+          LineaEntrada(
+            insumo: insumos[nombre]!,
+            cantidad: cantidad,
+            costo: costo,
+          );
+      await tester.pumpWidget(
+        await pantallaSola(
+          PaginaEntradaMercancia(
+            proveedor: 'Distribuidora Postobón',
+            inicial: [
+              linea('Coca-Cola 1,5 L', 24, 5200),
+              linea('Heineken', 24, 2900),
+              linea('Carne de res', 10, 28000),
+              linea('Pan hamburguesa', 40, 700),
+            ],
+          ),
+          servicios: s,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await capturar(tester, '17_entrada_mercancia');
+    });
+
     for (final (ruta, archivo) in [
       (Rutas.inventario, '10_inventario'),
       (Rutas.menu, '11_menu_y_precios'),
       (Rutas.ajustes, '12_ajustes'),
-      (Rutas.entradaMercancia, '17_entrada_mercancia'),
     ]) {
       testWidgets(archivo.replaceAll('_', ' '), (tester) async {
         usarTelefonoFigma(tester);

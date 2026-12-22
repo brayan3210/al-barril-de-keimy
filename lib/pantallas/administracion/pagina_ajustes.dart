@@ -13,11 +13,12 @@ import '../../core/widgets/formulario.dart';
 import '../../core/widgets/icono.dart';
 import '../../core/widgets/nav_inferior.dart';
 import '../../datos/base/base_datos.dart';
-import '../../datos/muestra.dart';
 import '../../datos/repos/repo_ajustes.dart';
 import '../acceso_y_mesas/hoja_sesion.dart';
 import '../../servicios/impresion/impresora.dart';
+import '../../servicios/respaldo/respaldos.dart';
 import 'hoja_impresora.dart';
+import 'hoja_respaldos.dart';
 import 'pagina_negocio.dart';
 
 /// 12 · Ajustes y respaldo.
@@ -32,8 +33,6 @@ class PaginaAjustes extends StatefulWidget {
 }
 
 class _PaginaAjustesState extends State<PaginaAjustes> {
-  var _respaldo = true;
-
   @override
   Widget build(BuildContext context) {
     final s = context.servicios;
@@ -58,8 +57,15 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
           _Cuenta(duenio: r.duenio),
           const SizedBox(height: 12),
           _Respaldo(
-            activo: _respaldo,
-            alCambiar: (v) => setState(() => _respaldo = v),
+            activo: r.ajustes[Clave.respaldoActivo] != 'false',
+            detalle: Respaldos.detalle(
+              r.ajustes[Clave.ultimoRespaldo] ?? '',
+              int.tryParse(r.ajustes[Clave.tamanoRespaldo] ?? '') ?? 0,
+              s.reloj.ahora(),
+            ),
+            alCambiar: (v) => s.ajustes.poner(Clave.respaldoActivo, v),
+            alRespaldar: () => respaldarAhora(context),
+            alRestaurar: () => elegirRespaldo(context),
           ),
           const SizedBox(height: 12),
           Container(
@@ -266,10 +272,20 @@ class _Cuenta extends StatelessWidget {
 }
 
 class _Respaldo extends StatelessWidget {
-  const _Respaldo({required this.activo, required this.alCambiar});
+  const _Respaldo({
+    required this.activo,
+    required this.detalle,
+    required this.alCambiar,
+    required this.alRespaldar,
+    required this.alRestaurar,
+  });
 
+  /// Respaldar solo al cerrar caja.
   final bool activo;
+  final String detalle;
   final ValueChanged<bool> alCambiar;
+  final VoidCallback alRespaldar;
+  final VoidCallback alRestaurar;
 
   @override
   Widget build(BuildContext context) {
@@ -301,10 +317,7 @@ class _Respaldo extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            Muestra.ultimoRespaldo,
-            style: Tipo.poppins(12, color: Colores.texto2),
-          ),
+          Text(detalle, style: Tipo.poppins(12, color: Colores.texto2)),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -314,6 +327,7 @@ class _Respaldo extends StatelessWidget {
                 color: Colores.pagado,
                 tinta: Colores.tinta,
                 peso: Peso.semibold,
+                alTocar: alRespaldar,
               ),
               const SizedBox(width: 8),
               _BotonRespaldo(
@@ -322,6 +336,7 @@ class _Respaldo extends StatelessWidget {
                 tinta: Colores.texto,
                 peso: Peso.medium,
                 borde: const BorderSide(color: Colores.borde),
+                alTocar: alRestaurar,
               ),
             ],
           ),
@@ -337,6 +352,7 @@ class _BotonRespaldo extends StatelessWidget {
     required this.icono,
     required this.tinta,
     required this.peso,
+    required this.alTocar,
     this.color,
     this.borde,
   });
@@ -347,14 +363,14 @@ class _BotonRespaldo extends StatelessWidget {
   final FontWeight peso;
   final Color? color;
   final BorderSide? borde;
+  final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 40,
       child: Pulsable(
-        // Respaldar y restaurar llegan en la fase 5.
-        alTocar: null,
+        alTocar: alTocar,
         color: color,
         radio: 12,
         borde: borde,

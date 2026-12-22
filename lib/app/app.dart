@@ -1,7 +1,12 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/tema/tema.dart';
+import '../datos/base/base_datos.dart';
 import 'rutas.dart';
 import 'servicios.dart';
 import 'sesion.dart';
@@ -20,10 +25,12 @@ class AppKeimy extends StatefulWidget {
   /// Solo para pruebas: ruta con la que arranca.
   final String? inicio;
 
-  /// Cambia la base completa (al restaurar un respaldo) y vuelve a Ingreso.
-  static Future<void> reiniciar(BuildContext context, Servicios nuevos) {
+  /// Cambia la base completa por [respaldo]: guarda antes una copia de la
+  /// base actual en el celular, cierra, reemplaza el archivo y vuelve a
+  /// abrir la app con la base restaurada.
+  static Future<void> restaurar(BuildContext context, Uint8List respaldo) {
     final estado = context.findAncestorStateOfType<_AppKeimyState>()!;
-    return estado._reiniciar(nuevos);
+    return estado._restaurar(respaldo);
   }
 
   @override
@@ -35,15 +42,28 @@ class _AppKeimyState extends State<AppKeimy> {
   late Sesion _sesion = widget.sesion;
   late GoRouter _router = crearRouter(_sesion, inicio: widget.inicio);
 
-  Future<void> _reiniciar(Servicios nuevos) async {
+  Future<void> _restaurar(Uint8List respaldo) async {
     final viejos = _servicios;
+    final archivo = await BaseDatos.rutaArchivo();
+    final copia = File(
+      p.join(
+        archivo.parent.path,
+        'antes-de-restaurar-${DateTime.now().millisecondsSinceEpoch}.sqlite',
+      ),
+    );
+    await viejos.db.copiarA(copia);
+    await viejos.cerrar();
+    await archivo.writeAsBytes(respaldo, flush: true);
+    final nuevos = viejos.conBase(await BaseDatos.abrir());
+    await nuevos.iniciar();
     final sesion = await Sesion.cargar(nuevos);
+    final anterior = _router;
     setState(() {
       _servicios = nuevos;
       _sesion = sesion;
       _router = crearRouter(_sesion);
     });
-    await viejos.cerrar();
+    anterior.dispose();
   }
 
   @override

@@ -51,6 +51,27 @@ class RepoMenu {
         ProductosCompanion(disponible: Value(disponible)),
       );
 
+  /// Producto nuevo al final de su categoría.
+  Future<int> crearProducto({
+    required String nombre,
+    required int precio,
+    required int categoriaId,
+  }) async {
+    final ultimo = await (db.selectOnly(
+      db.productos,
+    )..addColumns([db.productos.orden.max()])).getSingle();
+    return db
+        .into(db.productos)
+        .insert(
+          ProductosCompanion.insert(
+            categoriaId: categoriaId,
+            nombre: nombre.trim(),
+            precio: precio,
+            orden: (ultimo.read(db.productos.orden.max()) ?? 0) + 1,
+          ),
+        );
+  }
+
   /// El precio nuevo solo vale para lo que se pida de ahora en adelante.
   Future<void> ponerPrecio(int id, int precio) =>
       (db.update(db.productos)..where((p) => p.id.equals(id))).write(

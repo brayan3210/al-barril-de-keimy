@@ -10,6 +10,8 @@ import '../../core/widgets/vista_impresion.dart';
 import '../../datos/base/base_datos.dart';
 import '../../datos/repos/repo_ajustes.dart';
 import '../../servicios/impresion/impresora.dart';
+import '../../servicios/impresion/texto_ticket.dart';
+import '../../servicios/respaldo/respaldos.dart';
 import '../../servicios/impresion/tickets.dart';
 import 'hoja_impresora.dart';
 
@@ -28,10 +30,12 @@ class PaginaImprimirCierre extends StatefulWidget {
 }
 
 class _PaginaImprimirCierreState extends State<PaginaImprimirCierre> {
-  late final Future<(Turno?, List<LineaTicket>)> _datos = _cargar();
+  late final _s = context.servicios;
+  late Future<(Turno?, List<LineaTicket>)> _datos = _cargar();
+  var _respaldando = false;
 
   Future<(Turno?, List<LineaTicket>)> _cargar() async {
-    final s = context.servicios;
+    final s = _s;
     final t = await s.turnos.turno(widget.turnoId);
     if (t == null || t.cierre == null) return (t, const <LineaTicket>[]);
     final r = await s.turnos.resumen([t.id]);
@@ -64,9 +68,33 @@ class _PaginaImprimirCierreState extends State<PaginaImprimirCierre> {
     return AlcanceSesion.de(context).salir(context.servicios);
   }
 
-  Future<void> _imprimir(List<LineaTicket> lineas, OpcionesImpresion op) async {
+  /// Respalda (si está activo en Ajustes) y anota cómo le fue en el turno:
+  /// sale en el ticket («Respaldo Drive OK 12:04 a.m.»).
+  Future<String> _respaldar(Turno t) async {
+    final s = context.servicios;
+    String estado;
+    if (!await s.ajustes.booleano(Clave.respaldoActivo)) {
+      estado = 'desactivado';
+    } else {
+      try {
+        await s.respaldos.respaldar();
+        estado = 'OK ${TextoTicket.hora(s.reloj.ahora())}';
+      } on ErrorRespaldo {
+        estado = 'fallo';
+      }
+    }
+    await s.turnos.anotarRespaldo(t.id, estado);
+    return estado;
+  }
+
+  Future<void> _imprimir(Turno t, OpcionesImpresion op) async {
     final s = context.servicios;
     final mensajes = ScaffoldMessenger.of(context);
+    setState(() => _respaldando = true);
+    await _respaldar(t);
+    // El ticket se arma de nuevo con el resultado del respaldo.
+    final (_, lineas) = await (_datos = _cargar());
+    if (mounted) setState(() => _respaldando = false);
     try {
       await s.impresion.imprimir(lineas, copias: op.copias, corte: op.corte);
     } on ErrorImpresora catch (e) {
@@ -75,6 +103,22 @@ class _PaginaImprimirCierreState extends State<PaginaImprimirCierre> {
       );
       return;
     }
+    await _terminar();
+  }
+
+  Future<void> _soloRespaldar(Turno t) async {
+    final mensajes = ScaffoldMessenger.of(context);
+    setState(() => _respaldando = true);
+    final estado = await _respaldar(t);
+    mensajes.showSnackBar(
+      SnackBar(
+        content: Text(
+          estado.startsWith('OK')
+              ? 'Respaldo guardado en Drive.'
+              : 'El respaldo no se pudo hacer ($estado).',
+        ),
+      ),
+    );
     await _terminar();
   }
 
@@ -102,11 +146,13 @@ class _PaginaImprimirCierreState extends State<PaginaImprimirCierre> {
             corte: impresion.corte,
             ticket: TicketTermico(lineas: lineas),
             textoImprimir: 'Imprimir y respaldar',
-            alImprimir: (op) => _imprimir(lineas, op),
+            alImprimir: (op) => _imprimir(t, op),
             secundaria: (
-              texto: 'Solo respaldar (sin imprimir)',
+              texto: _respaldando
+                  ? 'Respaldando…'
+                  : 'Solo respaldar (sin imprimir)',
               icono: Icono.eye,
-              alTocar: _terminar,
+              alTocar: () => _soloRespaldar(t),
             ),
           ),
         );
