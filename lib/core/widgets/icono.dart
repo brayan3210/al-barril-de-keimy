@@ -6,31 +6,54 @@ import 'package:material_ui/material_ui.dart';
 /// Se usan los SVG del diseño y no un paquete de íconos porque el Figma usa
 /// trazos de una versión anterior de Lucide (por ejemplo el gráfico y los
 /// deslizadores): así quedan idénticos.
+///
+/// Las variantes `…Grueso` tienen el trazo más grueso (2.5 en vez de 2), como
+/// los botones naranja del pedido.
 enum Icono {
+  alert,
   back,
   bag,
   bike,
+  bt,
+  cash,
   chart,
   check,
   clock,
   cloud,
   del,
+  eye,
   flame,
 
   /// «G» de Google a color: se dibuja sin [IconoSvg.color].
   google,
   grid,
   lock,
+  minus,
+  minusGrueso,
+  msg,
   package,
   phone,
   pin,
   plus,
+  plusGrueso,
+  printer,
+  refresh,
+  right,
+  scissors,
+  search,
   sliders,
   user,
   wifioff,
   x;
 
-  String get ruta => 'assets/icons/$name.svg';
+  /// `minusGrueso` → `assets/icons/minus_grueso.svg`.
+  String get ruta {
+    final archivo = name.replaceAllMapped(
+      RegExp('[A-Z]'),
+      (m) => '_${m[0]!.toLowerCase()}',
+    );
+    return 'assets/icons/$archivo.svg';
+  }
 }
 
 /// Dibuja un [Icono] del tamaño y color pedidos.
