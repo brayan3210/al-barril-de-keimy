@@ -2,22 +2,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/marco.dart';
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../core/formato/dinero.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
 import '../../core/widgets/encabezado.dart';
 import '../../core/widgets/formulario.dart';
+import '../../core/widgets/hoja_inferior.dart';
 import '../../core/widgets/icono.dart';
 import '../../core/widgets/nav_inferior.dart';
-import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
+import '../../datos/base/base_datos.dart';
+import '../../datos/repos/repo_menu.dart';
 
 /// 11 · Menú y precios.
 ///
-/// Muestra la categoría Cervezas como el Figma y deja prender o apagar cada
-/// producto. Cambiar de categoría, editar el precio y agregar productos no
-/// tienen pantalla en el Figma y llegan en la fase 5.
+/// Categorías con su cantidad, productos de la categoría elegida con su
+/// precio (se edita tocándolo) y el interruptor de disponible: apagado sale
+/// «Agotado · oculto en ventas» y no aparece al tomar el pedido. Agregar
+/// productos y editar recetas llegan en la fase 5.
 class PaginaMenu extends StatefulWidget {
   const PaginaMenu({super.key});
 
@@ -26,20 +29,39 @@ class PaginaMenu extends StatefulWidget {
 }
 
 class _PaginaMenuState extends State<PaginaMenu> {
-  static const _categoria = Categoria.cervezas;
-
-  final _productos = [
-    for (final p in Muestra.catalogo)
-      if (p.categoria == _categoria) p,
-  ];
-
-  /// En el Figma la Heineken está agotada.
-  late final _disponible = [for (final p in _productos) p.nombre != 'Heineken'];
+  int? _categoriaId;
+  late final _categorias = context.servicios.menu.verCategorias();
+  late final _productos = context.servicios.menu.verProductos();
+  late final _recetas = context.servicios.menu.verRecetas();
 
   @override
   Widget build(BuildContext context) {
-    const catalogo = Muestra.catalogo;
-    int cuantos(Categoria c) => catalogo.where((p) => p.categoria == c).length;
+    return StreamBuilder<List<Categoria>>(
+      stream: _categorias,
+      builder: (context, cats) => StreamBuilder<List<Producto>>(
+        stream: _productos,
+        builder: (context, prods) =>
+            StreamBuilder<Map<int, List<IngredienteReceta>>>(
+              stream: _recetas,
+              builder: (context, recs) => _pantalla(
+                cats.data ?? const [],
+                prods.data ?? const [],
+                recs.data ?? const {},
+              ),
+            ),
+      ),
+    );
+  }
+
+  Widget _pantalla(
+    List<Categoria> categorias,
+    List<Producto> catalogo,
+    Map<int, List<IngredienteReceta>> recetas,
+  ) {
+    final elegida = _categoriaId ?? categorias.firstOrNull?.id;
+    int cuantos(int c) => catalogo.where((p) => p.categoriaId == c).length;
+    final productos = catalogo.where((p) => p.categoriaId == elegida).toList();
+    final menu = context.servicios.menu;
 
     return MarcoConNav(
       pestana: Pestana.ajustes,
@@ -50,7 +72,7 @@ class _PaginaMenuState extends State<PaginaMenu> {
             titulo: 'MENÚ Y PRECIOS',
             subtitulo:
                 '${catalogo.length} productos · '
-                '${Categoria.values.length} categorías',
+                '${categorias.length} categorías',
             siNoHayAnterior: Rutas.ajustes,
             derecha: const BotonIcono(
               icono: Icono.plus,
@@ -67,30 +89,104 @@ class _PaginaMenuState extends State<PaginaMenu> {
             clipBehavior: Clip.none,
             child: Row(
               children: [
-                for (final (i, c) in Categoria.values.indexed) ...[
+                for (final (i, c) in categorias.indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   _ChipCategoria(
-                    nombre: c.etiqueta,
-                    cuantos: cuantos(c),
-                    activo: c == _categoria,
+                    nombre: c.nombre,
+                    cuantos: cuantos(c.id),
+                    activo: c.id == elegida,
+                    alTocar: () => setState(() => _categoriaId = c.id),
                   ),
                 ],
               ],
             ),
           ),
           const SizedBox(height: 16),
-          for (final (i, p) in _productos.indexed) ...[
+          for (final (i, p) in productos.indexed) ...[
             if (i > 0) const SizedBox(height: 8),
             _FilaProducto(
               producto: p,
-              disponible: _disponible[i],
-              alCambiar: (v) => setState(() => _disponible[i] = v),
+              detalle: detalleReceta(recetas[p.id] ?? const []),
+              alCambiar: (v) => menu.ponerDisponible(p.id, v),
+              alEditarPrecio: () => _editarPrecio(p),
             ),
           ],
           const SizedBox(height: 12),
           const _Receta(),
         ],
       ),
+    );
+  }
+
+  Future<void> _editarPrecio(Producto p) async {
+    final nuevo = await mostrarHoja<int>(
+      context,
+      (_) => _HojaPrecio(producto: p),
+    );
+    if (nuevo == null || !mounted) return;
+    await context.servicios.menu.ponerPrecio(p.id, nuevo);
+  }
+}
+
+/// `Descuenta 1 und del inventario`, `Descuenta 3 insumos del inventario` o
+/// `Sin receta · no descuenta inventario`.
+String detalleReceta(List<IngredienteReceta> receta) {
+  if (receta.isEmpty) return 'Sin receta · no descuenta inventario';
+  if (receta.length == 1) {
+    final r = receta.single;
+    final n = r.cantidad == r.cantidad.roundToDouble()
+        ? r.cantidad.toStringAsFixed(0)
+        : r.cantidad.toString().replaceAll('.', ',');
+    return 'Descuenta $n ${r.insumo.unidad} del inventario';
+  }
+  return 'Descuenta ${receta.length} insumos del inventario';
+}
+
+/// Precio nuevo de un producto: vale para lo que se pida de ahora en
+/// adelante (lo ya vendido guarda su precio).
+class _HojaPrecio extends StatefulWidget {
+  const _HojaPrecio({required this.producto});
+
+  final Producto producto;
+
+  @override
+  State<_HojaPrecio> createState() => _HojaPrecioState();
+}
+
+class _HojaPrecioState extends State<_HojaPrecio> {
+  late final _precio = TextEditingController(text: cop(widget.producto.precio));
+
+  @override
+  void dispose() {
+    _precio.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CuerpoHoja(
+      titulo: widget.producto.nombre.toUpperCase(),
+      hijos: [
+        CampoTexto(
+          etiqueta: 'Precio',
+          icono: Icono.cash,
+          controlador: _precio,
+          teclado: TextInputType.number,
+          formatos: [FormatoMiles(signo: true)],
+          accion: TextInputAction.done,
+        ),
+        Text(
+          'Lo que ya se vendió conserva el precio de ese momento.',
+          style: Tipo.poppins(12, color: Colores.texto2),
+        ),
+        BotonPrimario(
+          texto: 'Guardar precio',
+          alTocar: () {
+            final valor = leerPesos(_precio.text);
+            if (valor > 0) Navigator.of(context).pop(valor);
+          },
+        ),
+      ],
     );
   }
 }
@@ -100,19 +196,20 @@ class _ChipCategoria extends StatelessWidget {
     required this.nombre,
     required this.cuantos,
     required this.activo,
+    required this.alTocar,
   });
 
   final String nombre;
   final int cuantos;
   final bool activo;
+  final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 36,
       child: Pulsable(
-        // Cambiar de categoría llega en la fase 5.
-        alTocar: () {},
+        alTocar: alTocar,
         color: activo ? Colores.fuego : Colores.superficie,
         radio: 20,
         seleccionado: activo,
@@ -148,16 +245,21 @@ class _ChipCategoria extends StatelessWidget {
 class _FilaProducto extends StatelessWidget {
   const _FilaProducto({
     required this.producto,
-    required this.disponible,
+    required this.detalle,
     required this.alCambiar,
+    required this.alEditarPrecio,
   });
 
   final Producto producto;
-  final bool disponible;
+
+  /// Lo que descuenta del inventario.
+  final String detalle;
   final ValueChanged<bool> alCambiar;
+  final VoidCallback alEditarPrecio;
 
   @override
   Widget build(BuildContext context) {
+    final disponible = producto.disponible;
     return Container(
       height: 60,
       padding: const EdgeInsets.only(left: 14, right: 16),
@@ -183,9 +285,7 @@ class _FilaProducto extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  disponible
-                      ? 'Descuenta 1 und del inventario'
-                      : 'Agotado · oculto en ventas',
+                  disponible ? detalle : 'Agotado · oculto en ventas',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Tipo.poppins(
@@ -200,8 +300,7 @@ class _FilaProducto extends StatelessWidget {
           SizedBox(
             height: 36,
             child: Pulsable(
-              // Editar el precio llega en la fase 5.
-              alTocar: null,
+              alTocar: alEditarPrecio,
               color: Colores.superficie2,
               radio: 10,
               etiqueta: 'Precio de ${producto.nombre}',

@@ -22,6 +22,7 @@ import '../pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
 import '../pantallas/pedido_y_comanda/pagina_revisar_orden.dart';
 import '../pantallas/pedido_y_comanda/pagina_tomar_pedido.dart';
 import '../pantallas/sistema_visual/pagina_sistema_visual.dart';
+import '../datos/repos/repo_ordenes.dart';
 import 'sesion.dart';
 
 /// Direcciones de las pantallas. Los números son los del Figma.
@@ -38,6 +39,17 @@ abstract final class Rutas {
   static const revisarOrden = '/orden'; // 05
   static const comandas = '/comandas'; // 13
   static const imprimirComanda = '/comanda'; // 14
+
+  /// 03 de una orden que ya existe (sin orden: [tomarPedido] con el
+  /// borrador como `extra`).
+  static String pedidoDe(int orden) => '$tomarPedido/$orden';
+  static String ordenDe(int orden) => '$revisarOrden/$orden';
+
+  /// 14 con lo nuevo de la orden (se envía a cocina al imprimir).
+  static String enviarComanda(int orden) => '$imprimirComanda/orden/$orden';
+
+  /// 14 para reimprimir una comanda ya enviada.
+  static String reimprimir(int comanda) => '$imprimirComanda/$comanda';
 
   // 3 · Cobro
   static const cobrar = '/cobro'; // 06
@@ -60,6 +72,8 @@ abstract final class Rutas {
 /// Las pestañas cambian sin animación, como en el prototipo.
 Page<void> _sinTransicion(GoRouterState estado, Widget pagina) =>
     NoTransitionPage<void>(key: estado.pageKey, child: pagina);
+
+int _id(GoRouterState e, String nombre) => int.parse(e.pathParameters[nombre]!);
 
 /// Pantallas que se ven sin haber entrado.
 const _publicas = {Rutas.ingreso, Rutas.pin, Rutas.sistemaVisual};
@@ -107,19 +121,31 @@ GoRouter crearRouter(Sesion sesion, {String? inicio}) {
       ),
       GoRoute(
         path: Rutas.tomarPedido,
-        builder: (_, _) => const PaginaTomarPedido(),
+        // Sin borrador (por ejemplo, al volver a abrir la app aquí) no hay
+        // qué pedir: va a Mesas.
+        redirect: (_, e) => e.extra is BorradorOrden ? null : Rutas.mesas,
+        builder: (_, e) =>
+            PaginaTomarPedido(borrador: e.extra! as BorradorOrden),
       ),
       GoRoute(
-        path: Rutas.revisarOrden,
-        builder: (_, _) => const PaginaRevisarOrden(),
+        path: '${Rutas.tomarPedido}/:orden',
+        builder: (_, e) => PaginaTomarPedido(ordenId: _id(e, 'orden')),
+      ),
+      GoRoute(
+        path: '${Rutas.revisarOrden}/:orden',
+        builder: (_, e) => PaginaRevisarOrden(ordenId: _id(e, 'orden')),
       ),
       GoRoute(
         path: Rutas.comandas,
         pageBuilder: (_, e) => _sinTransicion(e, const PaginaComandas()),
       ),
       GoRoute(
-        path: Rutas.imprimirComanda,
-        builder: (_, _) => const PaginaImprimirComanda(),
+        path: '${Rutas.imprimirComanda}/orden/:orden',
+        builder: (_, e) => PaginaImprimirComanda(ordenId: _id(e, 'orden')),
+      ),
+      GoRoute(
+        path: '${Rutas.imprimirComanda}/:comanda',
+        builder: (_, e) => PaginaImprimirComanda(comandaId: _id(e, 'comanda')),
       ),
       GoRoute(
         path: Rutas.cobrar,

@@ -6,41 +6,67 @@ import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
 import '../../core/widgets/hoja_inferior.dart';
 import '../../core/widgets/icono.dart';
-import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
 
-/// Abre 04 · Nota para cocina para [linea] y devuelve la línea con la
-/// cantidad y las notas elegidas, o `null` si se cerró sin agregar.
-Future<LineaOrden?> abrirNotaCocina(
+/// Notas rápidas del Figma (04).
+const notasRapidas = [
+  'Sin cebolla',
+  'Sin salsas',
+  'Bien asada',
+  'Término medio',
+  'Salsas aparte',
+  'Para llevar',
+];
+
+/// Lo que se eligió en 04.
+typedef NotaCocina = ({int cantidad, List<String> notas});
+
+/// Abre 04 · Nota para cocina para un producto y devuelve la cantidad y las
+/// notas elegidas, o `null` si se cerró sin agregar.
+Future<NotaCocina?> abrirNotaCocina(
   BuildContext context, {
-  required LineaOrden linea,
+  required String nombre,
+  required int precio,
+  int cantidad = 1,
+  List<String> notas = const [],
 }) {
-  return mostrarHoja<LineaOrden>(
+  return mostrarHoja<NotaCocina>(
     context,
-    (_) => HojaNotaCocina(linea: linea),
+    (_) => HojaNotaCocina(
+      nombre: nombre,
+      precio: precio,
+      cantidad: cantidad,
+      notas: notas,
+    ),
     velo: Colores.velo60,
   );
 }
 
 /// 04 · Nota para cocina (hoja inferior sobre Tomar pedido).
 class HojaNotaCocina extends StatefulWidget {
-  const HojaNotaCocina({super.key, required this.linea});
+  const HojaNotaCocina({
+    super.key,
+    required this.nombre,
+    required this.precio,
+    this.cantidad = 1,
+    this.notas = const [],
+  });
 
-  final LineaOrden linea;
+  final String nombre;
+  final int precio;
+  final int cantidad;
+  final List<String> notas;
 
   @override
   State<HojaNotaCocina> createState() => _HojaNotaCocinaState();
 }
 
 class _HojaNotaCocinaState extends State<HojaNotaCocina> {
-  late var _cantidad = widget.linea.cantidad;
-  late final Set<String> _rapidas = widget.linea.notas
-      .where(Muestra.notasRapidas.contains)
+  late var _cantidad = widget.cantidad;
+  late final Set<String> _rapidas = widget.notas
+      .where(notasRapidas.contains)
       .toSet();
   late final _otra = TextEditingController(
-    text: widget.linea.notas
-        .where((n) => !Muestra.notasRapidas.contains(n))
-        .join(' · '),
+    text: widget.notas.where((n) => !notasRapidas.contains(n)).join(' · '),
   );
 
   @override
@@ -51,20 +77,18 @@ class _HojaNotaCocinaState extends State<HojaNotaCocina> {
 
   void _agregar() {
     final otra = _otra.text.trim();
-    Navigator.of(context).pop(
-      widget.linea.copiar(
-        cantidad: _cantidad,
-        notas: [
-          ...Muestra.notasRapidas.where(_rapidas.contains),
-          if (otra.isNotEmpty) otra,
-        ],
-      ),
+    final NotaCocina nota = (
+      cantidad: _cantidad,
+      notas: [
+        ...notasRapidas.where(_rapidas.contains),
+        if (otra.isNotEmpty) otra,
+      ],
     );
+    Navigator.of(context).pop(nota);
   }
 
   @override
   Widget build(BuildContext context) {
-    final producto = widget.linea.producto;
     return CuerpoHoja(
       separacion: 18,
       cabecera: Row(
@@ -73,10 +97,10 @@ class _HojaNotaCocinaState extends State<HojaNotaCocina> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(producto.nombre, style: Tipo.poppins(20, peso: Peso.bold)),
+                Text(widget.nombre, style: Tipo.poppins(20, peso: Peso.bold)),
                 const SizedBox(height: 2),
                 Text(
-                  '${cop(producto.precio)} c/u',
+                  '${cop(widget.precio)} c/u',
                   style: Tipo.poppins(13, color: Colores.dorado),
                 ),
               ],
@@ -119,7 +143,7 @@ class _HojaNotaCocinaState extends State<HojaNotaCocina> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final nota in Muestra.notasRapidas)
+            for (final nota in notasRapidas)
               _ChipNota(
                 texto: nota,
                 activa: _rapidas.contains(nota),
@@ -131,7 +155,7 @@ class _HojaNotaCocinaState extends State<HojaNotaCocina> {
         ),
         _CampoNota(controlador: _otra),
         BotonPrimario(
-          texto: 'Agregar a la orden · ${cop(producto.precio * _cantidad)}',
+          texto: 'Agregar a la orden · ${cop(widget.precio * _cantidad)}',
           alTocar: _agregar,
         ),
       ],

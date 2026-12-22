@@ -4,14 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
+import '../../app/sesion.dart';
 import '../../core/formato/dinero.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
 import '../../core/widgets/encabezado.dart';
 import '../../core/widgets/icono.dart';
+import '../../datos/base/base_datos.dart';
 import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
+import '../../datos/repos/repo_ordenes.dart';
+import 'hoja_anular.dart';
 import 'hoja_nota_cocina.dart';
 
 /// 03 · Tomar pedido.
@@ -20,78 +24,138 @@ import 'hoja_nota_cocina.dart';
 /// productos que ya están en la orden se ven con borde naranja y contador.
 /// La barra de abajo va a 05 · Revisar orden.
 ///
-/// En el tramo de diseño los cambios viven solo en esta pantalla; la orden
-/// se guarda de verdad en la fase 2.
+/// La orden se crea con el primer producto (desde [borrador]); si se quita
+/// todo lo que no se ha enviado, la orden vacía se borra. Restar algo que ya
+/// está en cocina pide motivo.
 class PaginaTomarPedido extends StatefulWidget {
-  const PaginaTomarPedido({super.key, this.orden});
+  const PaginaTomarPedido({super.key, this.ordenId, this.borrador})
+    : assert(ordenId != null || borrador != null);
 
-  /// Orden que se está tomando; por defecto la de la mesa 3 del Figma.
-  final Orden? orden;
+  final int? ordenId;
+  final BorradorOrden? borrador;
 
   @override
   State<PaginaTomarPedido> createState() => _PaginaTomarPedidoState();
 }
 
 class _PaginaTomarPedidoState extends State<PaginaTomarPedido> {
-  late final Orden _orden = widget.orden ?? Muestra.ordenMesa3;
-  late final List<LineaOrden> _lineas = [..._orden.lineas];
-  var _categoria = Categoria.alBarril;
+  late int? _ordenId = widget.ordenId;
+  int? _categoriaId;
+  Stream<Orden?>? _orden;
+  late final _categorias = context.servicios.menu.verCategorias();
+  late final _productos = context.servicios.menu.verProductos(
+    soloDisponibles: true,
+  );
 
-  bool _esDe(LineaOrden l, Producto p) => l.producto.nombre == p.nombre;
-
-  int _cantidadDe(Producto p) =>
-      _lineas.where((l) => _esDe(l, p)).fold(0, (s, l) => s + l.cantidad);
-
-  /// Índice de la línea nueva (sin enviar) del producto, o -1.
-  int _nuevaDe(Producto p) =>
-      _lineas.lastIndexWhere((l) => _esDe(l, p) && l.esNueva);
-
-  void _cambiarCantidad(Producto p, int nueva) {
-    final actual = _cantidadDe(p);
-    setState(() {
-      if (nueva > actual) {
-        final i = _nuevaDe(p);
-        if (i >= 0) {
-          _lineas[i] = _lineas[i].copiar(cantidad: _lineas[i].cantidad + 1);
-        } else {
-          _lineas.add(LineaOrden(producto: p));
-        }
-      } else if (nueva < actual) {
-        // Primero se quita de lo nuevo; luego de lo que ya está en cocina.
-        var i = _nuevaDe(p);
-        if (i < 0) i = _lineas.lastIndexWhere((l) => _esDe(l, p));
-        final linea = _lineas[i];
-        if (linea.cantidad > 1) {
-          _lineas[i] = linea.copiar(cantidad: linea.cantidad - 1);
-        } else {
-          _lineas.removeAt(i);
-        }
-      }
-    });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_ordenId != null) {
+      _orden ??= context.servicios.ordenes.verOrden(_ordenId!);
+    }
   }
 
-  Future<void> _abrirNota(Producto p) async {
-    final i = _nuevaDe(p);
-    final resultado = await abrirNotaCocina(
-      context,
-      linea: i >= 0 ? _lineas[i] : LineaOrden(producto: p),
+  /// Crea la orden si aún no existe.
+  Future<int> _asegurarOrden() async {
+    if (_ordenId != null) return _ordenId!;
+    final s = context.servicios;
+    final id = await s.ordenes.crearOrden(
+      widget.borrador!,
+      meseroId: AlcanceSesion.de(context).usuarioId,
     );
-    if (resultado == null || !mounted) return;
     setState(() {
-      if (i >= 0) {
-        _lineas[i] = resultado;
-      } else {
-        _lineas.add(resultado);
-      }
+      _ordenId = id;
+      _orden = s.ordenes.verOrden(id);
     });
+    return id;
+  }
+
+  Future<void> _sumar(Producto p) async {
+    final id = await _asegurarOrden();
+    if (!mounted) return;
+    await context.servicios.ordenes.agregar(id, p);
+  }
+
+  Future<void> _restar(Orden o, Producto p) async {
+    final s = context.servicios;
+    final quitado = await s.ordenes.quitarUno(o.id, p.id);
+    if (quitado) {
+      // Si la orden quedó vacía se borró: se vuelve al borrador.
+      if (await s.ordenes.orden(o.id) == null && mounted) {
+        setState(() {
+          _ordenId = null;
+          _orden = null;
+        });
+      }
+      return;
+    }
+    // Solo queda lo que ya está en cocina: se anula con motivo.
+    final enCocina = o.lineas.lastWhere((l) => l.productoId == p.id);
+    if (mounted) await abrirAnular(context, enCocina);
+  }
+
+  Future<void> _abrirNota(Orden? o, Producto p) async {
+    final nueva = o?.lineas
+        .where((l) => l.productoId == p.id && l.esNueva)
+        .lastOrNull;
+    final r = await abrirNotaCocina(
+      context,
+      nombre: p.nombre,
+      precio: p.precio,
+      cantidad: nueva?.cantidad ?? 1,
+      notas: nueva?.notas ?? const [],
+    );
+    if (r == null || !mounted) return;
+    final s = context.servicios;
+    if (nueva != null) {
+      await s.ordenes.editarNuevo(
+        nueva.itemId,
+        cantidad: r.cantidad,
+        notas: r.notas,
+      );
+    } else {
+      final id = await _asegurarOrden();
+      await s.ordenes.agregar(id, p, cantidad: r.cantidad, notas: r.notas);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final productos = Muestra.catalogo
-        .where((p) => p.categoria == _categoria)
-        .toList();
+    return StreamBuilder<List<Categoria>>(
+      stream: _categorias,
+      builder: (context, cats) => StreamBuilder<List<Producto>>(
+        stream: _productos,
+        builder: (context, prods) => StreamBuilder<Orden?>(
+          stream: _orden,
+          builder: (context, orden) => _pantalla(
+            cats.data ?? const [],
+            prods.data ?? const [],
+            _ordenId == null ? null : orden.data,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pantalla(List<Categoria> categorias, List<Producto> todos, Orden? o) {
+    // Orden que aún se está leyendo de la base.
+    if (o == null && widget.borrador == null) return const Scaffold();
+    final categoriaId = _categoriaId ?? categorias.firstOrNull?.id;
+    final productos = todos.where((p) => p.categoriaId == categoriaId).toList();
+    final lineas = o?.lineas ?? const <LineaOrden>[];
+    int cantidadDe(Producto p) => lineas
+        .where((l) => l.productoId == p.id)
+        .fold(0, (s, l) => s + l.cantidad);
     final abajo = math.max(24.0, MediaQuery.viewPaddingOf(context).bottom + 8);
+    final b = widget.borrador;
+    final titulo = o != null
+        ? o.nombre.toUpperCase()
+        : switch (b!.tipo) {
+            TipoOrden.mesa => 'MESA ${b.mesa}',
+            TipoOrden.paraLlevar => 'PARA LLEVAR',
+            TipoOrden.domicilio => 'DOMICILIO',
+          };
+    final mesero = o?.mesero ?? AlcanceSesion.de(context).nombre;
 
     return Scaffold(
       body: Stack(
@@ -104,10 +168,10 @@ class _PaginaTomarPedidoState extends State<PaginaTomarPedido> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                     child: EncabezadoConAtras(
-                      titulo: 'MESA ${_orden.mesa}',
-                      subtitulo:
-                          'Orden ${_orden.codigo} · '
-                          'Mesero: ${_orden.mesero.nombre}',
+                      titulo: titulo,
+                      subtitulo: o != null
+                          ? 'Orden ${o.codigo} · Mesero: $mesero'
+                          : 'Orden nueva · Mesero: $mesero',
                       siNoHayAnterior: Rutas.mesas,
                       derecha: const BotonIcono(
                         icono: Icono.search,
@@ -122,14 +186,14 @@ class _PaginaTomarPedidoState extends State<PaginaTomarPedido> {
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: Categoria.values.length,
+                      itemCount: categorias.length,
                       separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (_, i) {
-                        final c = Categoria.values[i];
+                        final c = categorias[i];
                         return _ChipCategoria(
-                          texto: c.etiqueta,
-                          activo: c == _categoria,
-                          alTocar: () => setState(() => _categoria = c),
+                          texto: c.nombre,
+                          activo: c.id == categoriaId,
+                          alTocar: () => setState(() => _categoriaId = c.id),
                         );
                       },
                     ),
@@ -142,11 +206,14 @@ class _PaginaTomarPedidoState extends State<PaginaTomarPedido> {
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (_, i) {
                         final p = productos[i];
+                        final cantidad = cantidadDe(p);
                         return _FilaProducto(
                           producto: p,
-                          cantidad: _cantidadDe(p),
-                          alTocar: () => _abrirNota(p),
-                          alCambiar: (n) => _cambiarCantidad(p, n),
+                          cantidad: cantidad,
+                          alTocar: () => _abrirNota(o, p),
+                          alCambiar: (n) =>
+                              n > cantidad ? _sumar(p) : _restar(o!, p),
+                          alSumar: () => _sumar(p),
                         );
                       },
                     ),
@@ -174,16 +241,16 @@ class _PaginaTomarPedidoState extends State<PaginaTomarPedido> {
               ),
             ),
           ),
-          if (_lineas.isNotEmpty)
+          if (o != null && lineas.isNotEmpty)
             Positioned(
               left: 20,
               right: 20,
               bottom: abajo,
               child: _BarraOrden(
-                productos: _lineas.length,
-                nuevos: _lineas.where((l) => l.esNueva).length,
-                total: _lineas.fold(0, (s, l) => s + l.total),
-                alTocar: () => context.push(Rutas.revisarOrden),
+                productos: lineas.length,
+                nuevos: o.nuevas.length,
+                total: o.total,
+                alTocar: () => context.push(Rutas.ordenDe(o.id)),
               ),
             ),
         ],
@@ -236,12 +303,16 @@ class _FilaProducto extends StatelessWidget {
     required this.cantidad,
     required this.alTocar,
     required this.alCambiar,
+    required this.alSumar,
   });
 
   final Producto producto;
   final int cantidad;
   final VoidCallback alTocar;
   final ValueChanged<int> alCambiar;
+
+  /// El botón + de un producto que aún no está en la orden.
+  final VoidCallback alSumar;
 
   @override
   Widget build(BuildContext context) {
@@ -288,18 +359,21 @@ class _FilaProducto extends StatelessWidget {
               if (enOrden)
                 Contador.naranja(valor: cantidad, alCambiar: alCambiar)
               else
-                Container(
+                SizedBox(
                   width: 44,
                   height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  child: Pulsable(
+                    alTocar: alSumar,
                     color: Colores.fuego15,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const IconoSvg(
-                    Icono.plusGrueso,
-                    tamano: 22,
-                    color: Colores.fuego,
+                    radio: 12,
+                    etiqueta: 'Agregar ${producto.nombre}',
+                    child: const Center(
+                      child: IconoSvg(
+                        Icono.plusGrueso,
+                        tamano: 22,
+                        color: Colores.fuego,
+                      ),
+                    ),
                   ),
                 ),
             ],
