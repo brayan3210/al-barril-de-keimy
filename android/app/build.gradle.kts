@@ -1,7 +1,21 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Llave de firma del APK del negocio: vive fuera del repositorio
+// (%USERPROFILE%\AlBarril-firma\key.properties o la ruta de AL_BARRIL_FIRMA).
+// Ver docs/03-guia-desarrollo.md, «Firma del APK».
+val archivoFirma = file(
+    System.getenv("AL_BARRIL_FIRMA")
+        ?: "${System.getProperty("user.home")}/AlBarril-firma/key.properties"
+)
+val firma = Properties().apply {
+    if (archivoFirma.exists()) load(FileInputStream(archivoFirma))
 }
 
 android {
@@ -30,11 +44,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (archivoFirma.exists()) {
+                keyAlias = firma["keyAlias"] as String
+                keyPassword = firma["keyPassword"] as String
+                storeFile = file(firma["storeFile"] as String)
+                storePassword = firma["storePassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
@@ -47,4 +70,16 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Un APK de release firmado con otra llave no se puede instalar encima del
+// que ya está en el celular: sin la llave propia, el release no se arma.
+gradle.taskGraph.whenReady {
+    val pideRelease = allTasks.any { it.name.contains("Release") }
+    if (pideRelease && !archivoFirma.exists()) {
+        throw GradleException(
+            "Falta la llave de firma (${archivoFirma.path}). " +
+                "Ver docs/03-guia-desarrollo.md, «Firma del APK»."
+        )
+    }
 }
