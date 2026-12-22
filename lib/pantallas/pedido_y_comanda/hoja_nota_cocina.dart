@@ -1,0 +1,250 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/formato/dinero.dart';
+import '../../core/tema/colores.dart';
+import '../../core/tema/tipografia.dart';
+import '../../core/widgets/botones.dart';
+import '../../core/widgets/hoja_inferior.dart';
+import '../../core/widgets/icono.dart';
+import '../../datos/modelos.dart';
+import '../../datos/muestra.dart';
+
+/// Abre 04 · Nota para cocina para [linea] y devuelve la línea con la
+/// cantidad y las notas elegidas, o `null` si se cerró sin agregar.
+Future<LineaOrden?> abrirNotaCocina(
+  BuildContext context, {
+  required LineaOrden linea,
+}) {
+  return mostrarHoja<LineaOrden>(
+    context,
+    (_) => HojaNotaCocina(linea: linea),
+    velo: Colores.velo60,
+  );
+}
+
+/// 04 · Nota para cocina (hoja inferior sobre Tomar pedido).
+class HojaNotaCocina extends StatefulWidget {
+  const HojaNotaCocina({super.key, required this.linea});
+
+  final LineaOrden linea;
+
+  @override
+  State<HojaNotaCocina> createState() => _HojaNotaCocinaState();
+}
+
+class _HojaNotaCocinaState extends State<HojaNotaCocina> {
+  late var _cantidad = widget.linea.cantidad;
+  late final Set<String> _rapidas = widget.linea.notas
+      .where(Muestra.notasRapidas.contains)
+      .toSet();
+  late final _otra = TextEditingController(
+    text: widget.linea.notas
+        .where((n) => !Muestra.notasRapidas.contains(n))
+        .join(' · '),
+  );
+
+  @override
+  void dispose() {
+    _otra.dispose();
+    super.dispose();
+  }
+
+  void _agregar() {
+    final otra = _otra.text.trim();
+    Navigator.of(context).pop(
+      widget.linea.copiar(
+        cantidad: _cantidad,
+        notas: [
+          ...Muestra.notasRapidas.where(_rapidas.contains),
+          if (otra.isNotEmpty) otra,
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final producto = widget.linea.producto;
+    return CuerpoHoja(
+      separacion: 18,
+      cabecera: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(producto.nombre, style: Tipo.poppins(20, peso: Peso.bold)),
+                const SizedBox(height: 2),
+                Text(
+                  '${cop(producto.precio)} c/u',
+                  style: Tipo.poppins(13, color: Colores.dorado),
+                ),
+              ],
+            ),
+          ),
+          BotonIcono(
+            icono: Icono.x,
+            etiqueta: 'Cerrar',
+            color: Colores.superficie2,
+            alTocar: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+      hijos: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Cantidad',
+                style: Tipo.poppins(15, peso: Peso.medium),
+              ),
+            ),
+            Contador.naranja(
+              valor: _cantidad,
+              minimo: 1,
+              alCambiar: (n) => setState(() => _cantidad = n),
+            ),
+          ],
+        ),
+        Text(
+          'NOTA PARA COCINA',
+          style: Tipo.poppins(
+            11,
+            peso: Peso.semibold,
+            color: Colores.texto2,
+            tracking: 0.08,
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final nota in Muestra.notasRapidas)
+              _ChipNota(
+                texto: nota,
+                activa: _rapidas.contains(nota),
+                alTocar: () => setState(() {
+                  if (!_rapidas.remove(nota)) _rapidas.add(nota);
+                }),
+              ),
+          ],
+        ),
+        _CampoNota(controlador: _otra),
+        BotonPrimario(
+          texto: 'Agregar a la orden · ${cop(producto.precio * _cantidad)}',
+          alTocar: _agregar,
+        ),
+      ],
+    );
+  }
+}
+
+class _ChipNota extends StatelessWidget {
+  const _ChipNota({
+    required this.texto,
+    required this.activa,
+    required this.alTocar,
+  });
+
+  final String texto;
+  final bool activa;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = activa ? Colores.fuego : Colores.texto;
+    return SizedBox(
+      height: 40,
+      child: Pulsable(
+        alTocar: alTocar,
+        color: activa ? Colores.fuego16 : Colores.superficie2,
+        radio: 20,
+        seleccionado: activa,
+        borde: BorderSide(color: activa ? Colores.fuego : Colores.borde),
+        child: Padding(
+          // 14 del diseño + 1 del borde.
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (activa) ...[
+                const IconoSvg(Icono.check, tamano: 16, color: Colores.fuego),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                texto,
+                style: Tipo.poppins(13, peso: Peso.medium, color: color),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Campo nota»: texto libre para cocina.
+class _CampoNota extends StatefulWidget {
+  const _CampoNota({required this.controlador});
+
+  final TextEditingController controlador;
+
+  @override
+  State<_CampoNota> createState() => _CampoNotaState();
+}
+
+class _CampoNotaState extends State<_CampoNota> {
+  final _foco = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _foco.addListener(_redibujar);
+  }
+
+  @override
+  void dispose() {
+    _foco.dispose();
+    super.dispose();
+  }
+
+  void _redibujar() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _foco.requestFocus,
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: Colores.superficie2,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: _foco.hasFocus ? Colores.fuego : Colores.borde,
+          ),
+        ),
+        child: Row(
+          children: [
+            const IconoSvg(Icono.msg, tamano: 18, color: Colores.texto2),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: widget.controlador,
+                focusNode: _foco,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                style: Tipo.poppins(14),
+                cursorColor: Colores.fuego,
+                decoration: InputDecoration.collapsed(
+                  hintText: 'Escribe otra indicación…',
+                  hintStyle: Tipo.poppins(14, color: Colores.texto3),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
