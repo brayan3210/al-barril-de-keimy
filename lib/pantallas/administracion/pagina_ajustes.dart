@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/marco.dart';
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
+import '../../core/flujos.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
@@ -10,7 +12,10 @@ import '../../core/widgets/encabezado.dart';
 import '../../core/widgets/formulario.dart';
 import '../../core/widgets/icono.dart';
 import '../../core/widgets/nav_inferior.dart';
+import '../../datos/base/base_datos.dart';
 import '../../datos/muestra.dart';
+import '../acceso_y_mesas/hoja_sesion.dart';
+import 'pagina_negocio.dart';
 
 /// 12 · Ajustes y respaldo.
 ///
@@ -28,6 +33,14 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.servicios;
+    return StreamBuilder<_Resumen>(
+      stream: _Resumen.ver(s),
+      builder: (context, foto) => _pantalla(foto.data ?? _Resumen.vacio),
+    );
+  }
+
+  Widget _pantalla(_Resumen r) {
     return MarcoConNav(
       pestana: Pestana.ajustes,
       cuerpo: ListView(
@@ -38,7 +51,7 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
             titulo: 'AJUSTES',
           ),
           const SizedBox(height: 6),
-          const _Cuenta(),
+          _Cuenta(duenio: r.duenio),
           const SizedBox(height: 12),
           _Respaldo(
             activo: _respaldo,
@@ -59,8 +72,7 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
                   fondo: Colores.pagado14,
                   titulo: 'Menú y precios',
                   detalle:
-                      '${Muestra.catalogo.length} productos · recetas · '
-                      'disponibilidad',
+                      '${r.productos} productos · recetas · disponibilidad',
                   alTocar: () => context.push(Rutas.menu),
                 ),
                 _Opcion(
@@ -78,28 +90,29 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
                   titulo: 'Medios de pago',
                   detalle: 'Nequi ${Muestra.telefonoNegocio} · QR cargado',
                 ),
-                const _Opcion(
+                _Opcion(
                   icono: Icono.users,
                   color: Colores.dorado,
                   fondo: Colores.dorado14,
                   titulo: 'Usuarios y PIN',
-                  detalle: 'Keimy (dueño) · Andrés (mesero)',
+                  detalle: r.detalleUsuarios,
+                  alTocar: () => context.push(Rutas.usuarios),
                 ),
                 _Opcion(
                   icono: Icono.grid,
                   color: Colores.pagado,
                   fondo: Colores.pagado14,
                   titulo: 'Mesas',
-                  detalle:
-                      '${Muestra.mesas.length} mesas + para llevar + '
-                      'domicilio',
+                  detalle: '${r.mesas} mesas + para llevar + domicilio',
+                  alTocar: () => editarMesas(context),
                 ),
-                const _Opcion(
+                _Opcion(
                   icono: Icono.store,
                   color: Colores.fuego,
                   fondo: Colores.fuego14,
                   titulo: 'Datos del negocio',
                   detalle: 'Nombre, NIT opcional, pie de ticket',
+                  alTocar: () => context.push(Rutas.negocio),
                 ),
               ],
             ),
@@ -110,52 +123,114 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
   }
 }
 
+/// Lo que muestran la cuenta y las opciones.
+class _Resumen {
+  const _Resumen({
+    required this.duenio,
+    required this.meseros,
+    required this.productos,
+    required this.mesas,
+  });
+
+  static const vacio = _Resumen(
+    duenio: null,
+    meseros: [],
+    productos: 0,
+    mesas: 0,
+  );
+
+  final Usuario? duenio;
+  final List<Usuario> meseros;
+  final int productos;
+  final int mesas;
+
+  /// `Keimy (dueño) · Andrés (mesero)` o `… · 3 meseros`.
+  String get detalleUsuarios {
+    final activos = meseros.where((m) => m.activo).toList();
+    final d = '${duenio?.nombre ?? 'Dueño'} (dueño)';
+    return switch (activos.length) {
+      0 => '$d · sin meseros',
+      1 => '$d · ${activos.first.nombre} (mesero)',
+      final n => '$d · $n meseros',
+    };
+  }
+
+  static Stream<_Resumen> ver(Servicios s) async* {
+    // Se recalcula cuando cambia cualquiera de las partes.
+    final duenio = s.usuarios.verDuenio();
+    final meseros = s.usuarios.verMeseros();
+    final productos = s.db.select(s.db.productos).watch();
+    final ajustes = s.ajustes.verEntero('mesas.numero');
+    Usuario? d;
+    var m = <Usuario>[];
+    var p = 0;
+    var n = 0;
+    final cambios = alCambiarCualquiera([
+      duenio.map((v) => d = v),
+      meseros.map((v) => m = v),
+      productos.map((v) => p = v.where((x) => x.activo).length),
+      ajustes.map((v) => n = v),
+    ]);
+    await for (final _ in cambios) {
+      yield _Resumen(duenio: d, meseros: m, productos: p, mesas: n);
+    }
+  }
+}
+
 class _Cuenta extends StatelessWidget {
-  const _Cuenta();
+  const _Cuenta({required this.duenio});
+
+  final Usuario? duenio;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colores.superficie,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Colores.fuego,
-              shape: BoxShape.circle,
-            ),
-            child: ExcludeSemantics(
-              child: Text('K', style: Tipo.bebas(26, color: Colores.tinta)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Keimy · Dueño',
-                  style: Tipo.poppins(15, peso: Peso.semibold),
+    final nombre = duenio?.nombre ?? 'Dueño';
+    return Pulsable(
+      alTocar: () => abrirHojaSesion(context),
+      color: Colores.superficie,
+      radio: 18,
+      etiqueta: 'Cuenta de $nombre',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: Colores.fuego,
+                shape: BoxShape.circle,
+              ),
+              child: ExcludeSemantics(
+                child: Text(
+                  nombre.substring(0, 1).toUpperCase(),
+                  style: Tipo.bebas(26, color: Colores.tinta),
                 ),
-                Text(
-                  Muestra.correoDuenio,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Tipo.poppins(12, color: Colores.texto2),
-                ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Text('Google', style: Tipo.poppins(11, color: Colores.texto3)),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$nombre · Dueño',
+                    style: Tipo.poppins(15, peso: Peso.semibold),
+                  ),
+                  Text(
+                    duenio?.correo ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Tipo.poppins(12, color: Colores.texto2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text('Google', style: Tipo.poppins(11, color: Colores.texto3)),
+          ],
+        ),
       ),
     );
   }
