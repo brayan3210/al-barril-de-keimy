@@ -255,7 +255,10 @@ class Interruptor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final margen = (_alto - _perilla) / 2;
+    // container: como en Pulsable, para que TalkBack lo lea como un control
+    // propio y no junto con el texto de la fila.
     return Semantics(
+      container: true,
       toggled: valor,
       label: etiqueta,
       child: GestureDetector(
