@@ -15,18 +15,35 @@ final ahoraDemo = DateTime(2026, 12, 19, 19, 15);
 /// PIN de los meseros de prueba.
 const pinDemo = '1234';
 
+/// Qué momento del Figma se recrea.
+enum Escena {
+  /// El servicio de las 7:15 p. m. (mesas, pedido, comandas, cobro).
+  servicio,
+
+  /// El cierre de las 12:04 a. m. (ventas, cerrar caja, ticket de cierre).
+  cierre,
+}
+
+/// Hora del cierre del Figma: domingo 20 de diciembre, 12:04 a. m.
+final cierreDemo = DateTime(2026, 12, 20, 0, 4);
+
 /// Servicios sobre una base en memoria con los datos del Figma.
-Future<Servicios> serviciosDemo({DateTime? ahora}) async {
+Future<Servicios> serviciosDemo({
+  DateTime? ahora,
+  Escena escena = Escena.servicio,
+}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final s = Servicios(
     db: BaseDatos.memoria(),
-    reloj: RelojFijo(ahora ?? ahoraDemo),
+    reloj: RelojFijo(
+      ahora ?? (escena == Escena.cierre ? cierreDemo : ahoraDemo),
+    ),
     google: GoogleFalso(),
     impresora: ImpresoraFalsa(),
     // En las pruebas el logo no se dibuja (necesita la GPU).
     logo: () async => null,
   );
-  await cargarDemo(s);
+  await cargarDemo(s, escena: escena);
   await s.iniciar();
   // Una prueba que salió bien: la impresora queda «Conectada».
   await s.impresion.imprimir(
@@ -40,7 +57,7 @@ RelojFijo relojDe(Servicios s) => s.reloj as RelojFijo;
 ImpresoraFalsa impresoraDe(Servicios s) => s.impresora as ImpresoraFalsa;
 
 /// Carga en la base los datos que muestra el Figma.
-Future<void> cargarDemo(Servicios s) async {
+Future<void> cargarDemo(Servicios s, {Escena escena = Escena.servicio}) async {
   final db = s.db;
   final creado = DateTime(2026, 12, 1);
   await db
@@ -61,7 +78,13 @@ Future<void> cargarDemo(Servicios s) async {
   await s.impresion.elegir(
     const DispositivoBt(nombre: 'PT-210', direccion: '66:22:B1:00:00:01'),
   );
-  await _servicio(s);
+  await _inventario(s);
+  switch (escena) {
+    case Escena.servicio:
+      await _servicio(s);
+    case Escena.cierre:
+      await _cierre(s);
+  }
   // En el Figma de 11 la Heineken está agotada.
   await (s.db.update(s.db.productos)..where((p) => p.nombre.equals('Heineken')))
       .write(const ProductosCompanion(disponible: Value(false)));
@@ -310,3 +333,217 @@ Future<int> enviarMesa3(Servicios s) async {
   reloj.momento = antes;
   return id;
 }
+
+/// Existencias del Figma (10 · Inventario).
+Future<void> _inventario(Servicios s) async {
+  const stock = {
+    'Águila (lata)': 30.0,
+    'Heineken': 6.0,
+    'Coca-Cola 1,5 L': 4.0,
+    'Pan hamburguesa': 24.0,
+    'Carne de res': 3.5,
+    'Chorizo': 40.0,
+    'Rellena (morcilla)': 15.0,
+    'Tortilla para wrap': 12.0,
+  };
+  for (final MapEntry(key: nombre, value: v) in stock.entries) {
+    await (s.db.update(s.db.insumos)..where((i) => i.nombre.equals(nombre)))
+        .write(InsumosCompanion(stock: Value(v)));
+  }
+}
+
+/// El cierre de las 12:04 a. m. del Figma (09, 16 y 16b): 38 órdenes
+/// cobradas por $1.284.000 (efectivo $742.000, Nequi $398.000, QR
+/// $144.000), una anulada, y el sábado anterior con $1.146.000.
+Future<void> _cierre(Servicios s) async {
+  final db = s.db;
+  final productos = {
+    for (final p in await db.select(db.productos).get()) p.nombre: p,
+  };
+  final andres = (await (db.select(
+    db.usuarios,
+  )..where((u) => u.nombre.equals('Andrés'))).getSingle()).id;
+  var numero = 100;
+
+  Future<int> orden(int turno, DateTime creada, EstadoOrden estado) => db
+      .into(db.ordenes)
+      .insert(
+        OrdenesCompanion.insert(
+          numero: ++numero,
+          turnoId: turno,
+          tipo: TipoOrden.mesa,
+          mesa: Value(numero % 9 + 1),
+          meseroId: andres,
+          estado: Value(estado),
+          porCobrar: const Value(true),
+          creada: creada,
+          cerrada: Value(creada.add(const Duration(minutes: 20))),
+        ),
+      );
+
+  Future<int> item(int ordenId, String nombre, int cantidad) {
+    final p = productos[nombre]!;
+    return db
+        .into(db.ordenItems)
+        .insert(
+          OrdenItemsCompanion.insert(
+            ordenId: ordenId,
+            productoId: p.id,
+            nombre: p.nombre,
+            precio: p.precio,
+            cantidad: cantidad,
+            creado: DateTime(2026, 12, 19, 18),
+          ),
+        );
+  }
+
+  Future<void> pago(
+    int ordenId,
+    int turno,
+    MetodoPago metodo,
+    int monto,
+    DateTime fecha,
+  ) => db
+      .into(db.pagos)
+      .insert(
+        PagosCompanion.insert(
+          ordenId: ordenId,
+          turnoId: turno,
+          metodo: metodo,
+          monto: monto,
+          recibido: Value(metodo == MetodoPago.efectivo ? monto : null),
+          cambio: Value(metodo == MetodoPago.efectivo ? 0 : null),
+          fecha: fecha,
+          usuarioId: andres,
+        ),
+      );
+
+  // Sábado anterior (12 dic), ya cerrado: $1.146.000.
+  final anterior = await db
+      .into(db.turnos)
+      .insert(
+        TurnosCompanion.insert(
+          numero: 1,
+          apertura: DateTime(2026, 12, 12, 18),
+          cierre: Value(DateTime(2026, 12, 12, 23, 58)),
+          base: const Value(100000),
+          contado: const Value(1246000),
+        ),
+      );
+  final viejo = await orden(
+    anterior,
+    DateTime(2026, 12, 12, 20, 40),
+    EstadoOrden.cobrada,
+  );
+  await item(viejo, 'Picada para 2', 25);
+  await item(viejo, 'Hamburguesa al barril', 1);
+  await item(viejo, 'Cola y Pola lata', 1);
+  await pago(
+    viejo,
+    anterior,
+    MetodoPago.efectivo,
+    1146000,
+    DateTime(2026, 12, 12, 21),
+  );
+
+  // Sábado 19 dic, abierto desde las 6:02 p. m. con base de $100.000.
+  final turno = await db
+      .into(db.turnos)
+      .insert(
+        TurnosCompanion.insert(
+          numero: 2,
+          apertura: DateTime(2026, 12, 19, 18, 2),
+          base: const Value(100000),
+        ),
+      );
+
+  // Por hora (6 p. m. … 12 a. m.): picadas para 2, hamburguesas, Águilas
+  // y Coca-Colas 400 ml, repartidas en 3, 6, 8, 8, 6, 4 y 3 órdenes.
+  const horas = [18, 19, 20, 21, 22, 23, 0];
+  const productosPorHora = [
+    (1, 2, 3, 0),
+    (4, 1, 2, 0),
+    (6, 2, 0, 3),
+    (3, 7, 5, 0),
+    (0, 8, 12, 0),
+    (0, 1, 20, 1),
+    (0, 0, 10, 0),
+  ];
+  const ordenesPorHora = [3, 6, 8, 8, 6, 4, 3];
+  const nombres = [
+    'Picada para 2',
+    'Hamburguesa al barril',
+    'Águila',
+    'Coca-Cola 400 ml',
+  ];
+  var faltaNequi = 398000;
+  var faltaQr = 144000;
+  for (final (h, hora) in horas.indexed) {
+    final (pi, hi, ai, ci) = productosPorHora[h];
+    final cantidades = [pi, hi, ai, ci];
+    final n = ordenesPorHora[h];
+    // Reparto por turnos: cada orden recibe unidades una a una.
+    final porOrden = List.generate(n, (_) => List.filled(4, 0));
+    var k = 0;
+    for (var p = 0; p < 4; p++) {
+      for (var u = 0; u < cantidades[p]; u++) {
+        porOrden[k % n][p]++;
+        k++;
+      }
+    }
+    for (var o = 0; o < n; o++) {
+      final dia = hora == 0 ? 20 : 19;
+      final cobro = DateTime(
+        2026,
+        12,
+        dia,
+        hora,
+        hora == 0 ? 1 + o : 10 + o * 5,
+      );
+      final id = await orden(
+        turno,
+        cobro.subtract(const Duration(minutes: 20)),
+        EstadoOrden.cobrada,
+      );
+      var total = 0;
+      for (var p = 0; p < 4; p++) {
+        if (porOrden[o][p] == 0) continue;
+        await item(id, nombres[p], porOrden[o][p]);
+        total += productos[nombres[p]]!.precio * porOrden[o][p];
+      }
+      // Nequi y QR hasta sus totales; el resto en efectivo.
+      final nequi = total < faltaNequi ? total : faltaNequi;
+      faltaNequi -= nequi;
+      final qr = total - nequi < faltaQr ? total - nequi : faltaQr;
+      faltaQr -= qr;
+      final efectivo = total - nequi - qr;
+      if (nequi > 0) await pago(id, turno, MetodoPago.nequi, nequi, cobro);
+      if (qr > 0) await pago(id, turno, MetodoPago.qr, qr, cobro);
+      if (efectivo > 0) {
+        await pago(id, turno, MetodoPago.efectivo, efectivo, cobro);
+      }
+    }
+  }
+
+  // Una orden anulada (todo se quitó con motivo).
+  final anulada = await orden(
+    turno,
+    DateTime(2026, 12, 19, 20, 30),
+    EstadoOrden.anulada,
+  );
+  final itemAnulado = await item(anulada, 'Wrap', 1);
+  await db
+      .into(db.anulaciones)
+      .insert(
+        AnulacionesCompanion.insert(
+          itemId: itemAnulado,
+          cantidad: 1,
+          motivo: 'Se pidió por error',
+          fecha: DateTime(2026, 12, 19, 20, 32),
+          usuarioId: andres,
+        ),
+      );
+}
+
+/// Conteo de billetes del Figma (16): $830.000 en billetes + $10.000.
+const conteoDemo = {100000: 5, 50000: 4, 20000: 5, 10000: 3};

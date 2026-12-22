@@ -1,6 +1,7 @@
 import 'package:al_barril_keimy/core/widgets/ticket_termico.dart';
 import 'package:al_barril_keimy/servicios/impresion/escpos.dart';
 import 'package:al_barril_keimy/servicios/impresion/texto_ticket.dart';
+import 'package:al_barril_keimy/servicios/impresion/tickets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -37,5 +38,36 @@ void main() {
     // Dos copias = el doble de bytes.
     final dos = Escpos.armar(const [LineaTicket('x')], copias: 2);
     expect(dos.length, Escpos.armar(const [LineaTicket('x')]).length * 2);
+  });
+
+  test('el cierre lleva la nota o «Sin justificar»', () {
+    List<String> cierre({String? nota, int contado = 840000}) => [
+      for (final l in Tickets.cierre(
+        negocio: 'Al Barril de Keimy',
+        cerro: 'Keimy',
+        apertura: DateTime(2026, 12, 19, 18, 2),
+        cierre: DateTime(2026, 12, 20, 0, 4),
+        cobradas: 38,
+        anuladas: 1,
+        promedio: 33800,
+        efectivo: 742000,
+        nequi: 398000,
+        qr: 144000,
+        base: 100000,
+        contado: contado,
+        nota: nota,
+        masVendidos: const [('Águila', 52)],
+        stockBajo: 3,
+        respaldo: 'OK 12:04 a.m.',
+      ))
+        l.texto,
+    ];
+    final sinNota = cierre();
+    expect(sinNota, contains('DIFERENCIA                -2.000'));
+    expect(sinNota, contains('Sin justificar'));
+    expect(sinNota, contains('Sab 19/12/2026             Keimy'));
+    expect(sinNota, contains('Respaldo Drive     OK 12:04 a.m.'));
+    expect(cierre(nota: 'Vuelto mal'), contains('Nota: Vuelto mal'));
+    expect(cierre(contado: 842000), isNot(contains('Sin justificar')));
   });
 }
