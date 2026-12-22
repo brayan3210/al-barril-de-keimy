@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../app/reloj.dart';
+import '../../servicios/exportar_csv.dart';
 import '../base/base_datos.dart';
 import 'repo_ordenes.dart';
 
@@ -277,6 +278,56 @@ class RepoTurnos {
       return (await turno(c.turno.id))!;
     });
   }
+
+  /// Órdenes cobradas de [turnos], una fila por orden (para el CSV).
+  Future<List<FilaVenta>> ventasDetalladas(List<int> turnos) async {
+    if (turnos.isEmpty) return const [];
+    final filas =
+        await (db.select(db.ordenes)
+              ..where(
+                (o) =>
+                    o.turnoId.isIn(turnos) &
+                    o.estado.equalsValue(EstadoOrden.cobrada),
+              )
+              ..orderBy([(o) => OrderingTerm(expression: o.cerrada)]))
+            .get();
+    final numeros = {
+      for (final t in await (db.select(
+        db.turnos,
+      )..where((t) => t.id.isIn(turnos))).get())
+        t.id: t.numero,
+    };
+    return [
+      for (final f in filas)
+        if (await ordenes.orden(f.id) case final o?)
+          FilaVenta(
+            fecha: o.cerrada ?? o.abierta,
+            turno: numeros[f.turnoId] ?? 0,
+            orden: o.numero,
+            tipo: switch (o.tipo) {
+              TipoOrden.mesa => 'Mesa ${o.mesa}',
+              TipoOrden.paraLlevar => 'Para llevar',
+              TipoOrden.domicilio => 'Domicilio',
+            },
+            mesero: o.mesero,
+            productos: [for (final l in o.lineas) '${l.cantidad} ${l.nombre}']
+                .join(', '),
+            subtotal: o.subtotal,
+            domicilio: o.valorDomicilio,
+            propina: o.propina,
+            efectivo: _suma(o.pagos, MetodoPago.efectivo),
+            nequi: _suma(o.pagos, MetodoPago.nequi),
+            qr: _suma(o.pagos, MetodoPago.qr),
+            referencias: [
+              for (final p in o.pagos)
+                if (p.referencia != null) p.referencia!,
+            ].join(', '),
+          ),
+    ];
+  }
+
+  static int _suma(List<Pago> pagos, MetodoPago m) =>
+      pagos.where((p) => p.metodo == m).fold(0, (s, p) => s + p.monto);
 
   /// Anota cómo terminó el respaldo del cierre (sale en el ticket).
   Future<void> anotarRespaldo(int turnoId, String estado) =>

@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/marco.dart';
@@ -16,6 +21,7 @@ import '../../core/widgets/nav_inferior.dart';
 import '../../datos/base/base_datos.dart';
 import '../../datos/repos/repo_ordenes.dart';
 import '../../datos/repos/repo_turnos.dart';
+import '../../servicios/exportar_csv.dart';
 
 enum _Periodo {
   hoy('Hoy'),
@@ -34,9 +40,13 @@ class _Datos {
     required this.titulo,
     required this.resumen,
     required this.turnoAbierto,
+    this.turnos = const [],
     this.anterior,
     this.comparacion,
   });
+
+  /// Turnos del período (para exportar).
+  final List<int> turnos;
 
   final String contexto;
   final String titulo;
@@ -105,6 +115,7 @@ class _PaginaVentasState extends State<PaginaVentas> {
           titulo: 'VENTAS DEL TURNO',
           resumen: await turnos.resumen([t.id]),
           turnoAbierto: abierto != null,
+          turnos: [t.id],
           anterior: previo == null
               ? null
               : (await turnos.resumen([previo.id])).ventas,
@@ -124,6 +135,7 @@ class _PaginaVentasState extends State<PaginaVentas> {
           titulo: 'VENTAS DE LA SEMANA',
           resumen: await turnos.resumen(ids),
           turnoAbierto: abierto != null,
+          turnos: ids,
           anterior: antes.isEmpty ? null : (await turnos.resumen(antes)).ventas,
           comparacion: 'semana anterior',
         );
@@ -140,6 +152,7 @@ class _PaginaVentasState extends State<PaginaVentas> {
           titulo: 'VENTAS DEL MES',
           resumen: await turnos.resumen(ids),
           turnoAbierto: abierto != null,
+          turnos: ids,
           anterior: antes.isEmpty ? null : (await turnos.resumen(antes)).ventas,
           comparacion: 'mes anterior',
         );
@@ -155,6 +168,7 @@ class _PaginaVentasState extends State<PaginaVentas> {
           titulo: 'VENTAS DEL RANGO',
           resumen: await turnos.resumen(ids),
           turnoAbierto: abierto != null,
+          turnos: ids,
         );
     }
   }
@@ -261,9 +275,47 @@ class _PaginaVentasState extends State<PaginaVentas> {
           ),
           const SizedBox(height: 12),
           _PorHora(barras: r.porHora),
+          const SizedBox(height: 12),
+          BotonContorno(
+            texto: 'Exportar ventas para el contador (CSV)',
+            icono: Icono.share,
+            alto: 48,
+            radio: 14,
+            tamanoTexto: 13,
+            tamanoIcono: 18,
+            separacion: 8,
+            alTocar: r.cobradas == 0 ? null : () => _exportar(d),
+          ),
         ],
       ),
     );
+  }
+
+  /// Comparte un CSV con las órdenes cobradas del período (Excel, Sheets o
+  /// correo, desde el menú de Android).
+  Future<void> _exportar(_Datos d) async {
+    final s = context.servicios;
+    final mensajes = ScaffoldMessenger.of(context);
+    try {
+      final filas = await s.turnos.ventasDetalladas(d.turnos);
+      final carpeta = await getTemporaryDirectory();
+      final hoy = s.reloj.ahora();
+      final nombre =
+          'ventas-${hoy.year}${hoy.month.toString().padLeft(2, '0')}'
+          '${hoy.day.toString().padLeft(2, '0')}.csv';
+      final archivo = File(p.join(carpeta.path, nombre));
+      await archivo.writeAsBytes(ExportarCsv.bytes(ExportarCsv.ventas(filas)));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(archivo.path, mimeType: 'text/csv')],
+          text: '${d.titulo.toLowerCase()} · ${d.contexto}',
+        ),
+      );
+    } catch (_) {
+      mensajes.showSnackBar(
+        const SnackBar(content: Text('No se pudo exportar el archivo.')),
+      );
+    }
   }
 }
 
