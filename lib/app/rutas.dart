@@ -5,6 +5,9 @@ import '../core/widgets/nav_inferior.dart';
 import '../pantallas/acceso_y_mesas/pagina_ingreso.dart';
 import '../pantallas/acceso_y_mesas/pagina_mesas.dart';
 import '../pantallas/acceso_y_mesas/pagina_pin.dart';
+import '../pantallas/administracion/pagina_cierre_caja.dart';
+import '../pantallas/administracion/pagina_imprimir_cierre.dart';
+import '../pantallas/administracion/pagina_ventas.dart';
 import '../pantallas/cobro/pagina_cobrar.dart';
 import '../pantallas/cobro/pagina_imprimir_recibo.dart';
 import '../pantallas/cobro/pagina_pago_registrado.dart';
@@ -39,8 +42,12 @@ abstract final class Rutas {
 
   // 4 · Administración
   static const ventas = '/ventas'; // 09
+  static const cierreCaja = '/caja'; // 16
+  static const imprimirCierre = '/caja/cierre'; // 16b
   static const inventario = '/inventario'; // 10
+  static const entradaMercancia = '/inventario/entrada'; // 17
   static const ajustes = '/ajustes'; // 12
+  static const menu = '/ajustes/menu'; // 11
 }
 
 /// Las pestañas cambian sin animación, como en el prototipo.
@@ -103,15 +110,17 @@ GoRouter crearRouter({String? inicio}) {
       ),
       GoRoute(
         path: Rutas.ventas,
-        pageBuilder: (_, e) => _sinTransicion(
-          e,
-          const PaginaPendiente(
-            numero: '09',
-            titulo: 'Ventas',
-            seccion: 4,
-            pestana: Pestana.ventas,
+        pageBuilder: (_, e) => _sinTransicion(e, const PaginaVentas()),
+      ),
+      GoRoute(
+        path: Rutas.cierreCaja,
+        builder: (_, _) => const PaginaCierreCaja(),
+        routes: [
+          GoRoute(
+            path: 'cierre',
+            builder: (_, _) => const PaginaImprimirCierre(),
           ),
-        ),
+        ],
       ),
       GoRoute(
         path: Rutas.inventario,
