@@ -68,7 +68,10 @@ class PaginaSistemaVisual extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(nombre, style: Tipo.poppins(12, peso: Peso.semibold)),
+                        Text(
+                          nombre,
+                          style: Tipo.poppins(12, peso: Peso.semibold),
+                        ),
                         const SizedBox(height: 6),
                         Text(hex, style: Tipo.mono(11, color: Colores.texto2)),
                       ],
@@ -132,7 +135,10 @@ class PaginaSistemaVisual extends StatelessWidget {
               const SizedBox(height: 16),
             ],
             const SizedBox(height: 16),
-            Text('LOGO PARA TICKET (1 BIT)', style: Tipo.bebas(24, tracking: 0.02)),
+            Text(
+              'LOGO PARA TICKET (1 BIT)',
+              style: Tipo.bebas(24, tracking: 0.02),
+            ),
             const SizedBox(height: 12),
             const Center(child: LogoMono(ancho: 300)),
           ],

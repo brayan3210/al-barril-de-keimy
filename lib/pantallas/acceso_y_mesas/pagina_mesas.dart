@@ -37,8 +37,7 @@ class PaginaMesas extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 104),
         children: [
           Encabezado(
-            contexto:
-                'Turno abierto · ${horaCorta(Muestra.turnoAbierto)}',
+            contexto: 'Turno abierto · ${horaCorta(Muestra.turnoAbierto)}',
             titulo: 'MESAS',
             derecha: const [ChipRespaldo(), AvatarUsuario()],
           ),
@@ -98,8 +97,7 @@ class PaginaMesas extends StatelessWidget {
                   icono: Icono.bag,
                   titulo: 'Para llevar',
                   detalle: '${Muestra.paraLlevarAbiertos} abiertos',
-                  alTocar: () =>
-                      abrirNuevaOrden(context, TipoOrden.paraLlevar),
+                  alTocar: () => abrirNuevaOrden(context, TipoOrden.paraLlevar),
                 ),
               ),
               const SizedBox(width: 14),
@@ -130,7 +128,11 @@ class TarjetaMesa extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, fondo, borde) = switch (mesa.estado) {
-      EstadoMesa.libre => (Colores.pagado, Colores.superficie, Colores.pagado35),
+      EstadoMesa.libre => (
+        Colores.pagado,
+        Colores.superficie,
+        Colores.pagado35,
+      ),
       EstadoMesa.ocupada => (Colores.fuego, Colores.fuego12, Colores.fuego90),
       EstadoMesa.porCobrar => (
         Colores.dorado,
@@ -184,10 +186,7 @@ class TarjetaMesa extends StatelessWidget {
               style: Tipo.poppins(12, peso: Peso.medium, color: Colores.pagado),
             )
           else ...[
-            Text(
-              cop(mesa.total),
-              style: Tipo.poppins(13, peso: Peso.semibold),
-            ),
+            Text(cop(mesa.total), style: Tipo.poppins(13, peso: Peso.semibold)),
             const SizedBox(height: 2),
             Row(
               children: [
@@ -319,7 +318,11 @@ class _BotonNuevaOrden extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Nueva orden',
-                  style: Tipo.poppins(16, peso: Peso.bold, color: Colores.tinta),
+                  style: Tipo.poppins(
+                    16,
+                    peso: Peso.bold,
+                    color: Colores.tinta,
+                  ),
                 ),
               ],
             ),

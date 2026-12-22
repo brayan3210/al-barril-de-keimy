@@ -52,9 +52,7 @@ class _HojaNuevaOrdenState extends State<HojaNuevaOrden> {
   late final _cliente = TextEditingController(text: widget.cliente);
   late final _telefono = TextEditingController(text: widget.telefono);
   late final _direccion = TextEditingController(text: widget.direccion);
-  final _domicilio = TextEditingController(
-    text: miles(Muestra.valorDomicilio),
-  );
+  final _domicilio = TextEditingController(text: miles(Muestra.valorDomicilio));
 
   @override
   void dispose() {
@@ -121,9 +119,7 @@ class _ValorDomicilio extends StatelessWidget {
       children: [
         const IconoSvg(Icono.bike, tamano: 18, color: Colores.fuego),
         const SizedBox(width: 8),
-        Expanded(
-          child: Text('Valor del domicilio', style: Tipo.poppins(13)),
-        ),
+        Expanded(child: Text('Valor del domicilio', style: Tipo.poppins(13))),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
