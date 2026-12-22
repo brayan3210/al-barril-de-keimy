@@ -9,12 +9,12 @@ import '../pantallas/administracion/pagina_cierre_caja.dart';
 import '../pantallas/administracion/pagina_entrada_mercancia.dart';
 import '../pantallas/administracion/pagina_imprimir_cierre.dart';
 import '../pantallas/administracion/pagina_inventario.dart';
+import '../pantallas/administracion/pagina_menu.dart';
 import '../pantallas/administracion/pagina_ventas.dart';
 import '../pantallas/cobro/pagina_cobrar.dart';
 import '../pantallas/cobro/pagina_imprimir_recibo.dart';
 import '../pantallas/cobro/pagina_pago_registrado.dart';
 import '../pantallas/cobro/pagina_transferencia.dart';
-import '../pantallas/pagina_pendiente.dart';
 import '../pantallas/pedido_y_comanda/pagina_comandas.dart';
 import '../pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
 import '../pantallas/pedido_y_comanda/pagina_revisar_orden.dart';
@@ -137,16 +137,7 @@ GoRouter crearRouter({String? inicio}) {
       GoRoute(
         path: Rutas.ajustes,
         pageBuilder: (_, e) => _sinTransicion(e, const PaginaAjustes()),
-        routes: [
-          GoRoute(
-            path: 'menu',
-            builder: (_, _) => const PaginaPendiente(
-              numero: '11',
-              titulo: 'Menú y precios',
-              seccion: 4,
-            ),
-          ),
-        ],
+        routes: [GoRoute(path: 'menu', builder: (_, _) => const PaginaMenu())],
       ),
     ],
   );
