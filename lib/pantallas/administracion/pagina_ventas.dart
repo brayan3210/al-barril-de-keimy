@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/marco.dart';
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../core/formato/dinero.dart';
+import '../../core/formato/tiempo.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
@@ -11,8 +13,9 @@ import '../../core/widgets/encabezado.dart';
 import '../../core/widgets/formulario.dart';
 import '../../core/widgets/icono.dart';
 import '../../core/widgets/nav_inferior.dart';
-import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
+import '../../datos/base/base_datos.dart';
+import '../../datos/repos/repo_ordenes.dart';
+import '../../datos/repos/repo_turnos.dart';
 
 enum _Periodo {
   hoy('Hoy'),
@@ -24,19 +27,182 @@ enum _Periodo {
   final String nombre;
 }
 
+/// Lo que muestra 09 para el período elegido.
+class _Datos {
+  const _Datos({
+    required this.contexto,
+    required this.titulo,
+    required this.resumen,
+    required this.turnoAbierto,
+    this.anterior,
+    this.comparacion,
+  });
+
+  final String contexto;
+  final String titulo;
+  final ResumenVentas resumen;
+
+  /// Hay un turno abierto (se puede cerrar caja).
+  final bool turnoAbierto;
+
+  /// Ventas del período anterior equivalente (`null` si no hay).
+  final int? anterior;
+
+  /// `sábado anterior`, `semana anterior`, `mes anterior`.
+  final String? comparacion;
+}
+
 /// 09 · Ventas (panel del dueño).
 ///
-/// «Cerrar caja» abre 16. Los periodos distintos de «Hoy» no tienen diseño
-/// y llegan con los turnos reales (fase 4).
-class PaginaVentas extends StatelessWidget {
+/// Ventas = lo cobrado. «Hoy» es el turno abierto (o el último), comparado
+/// con el del mismo día de la semana anterior; «Semana», «Mes» y «Rango»
+/// suman los turnos del período. «Cerrar caja» abre 16.
+class PaginaVentas extends StatefulWidget {
   const PaginaVentas({super.key});
 
   @override
+  State<PaginaVentas> createState() => _PaginaVentasState();
+}
+
+class _PaginaVentasState extends State<PaginaVentas> {
+  var _periodo = _Periodo.hoy;
+  DateTimeRange? _rango;
+  late Stream<_Datos> _datos = _vigilar();
+
+  Stream<_Datos> _vigilar() {
+    final s = context.servicios;
+    return vigilarBase(s.db, [
+      s.db.pagos,
+      s.db.ordenes,
+      s.db.turnos,
+      s.db.ordenItems,
+    ], _cargar);
+  }
+
+  Future<_Datos> _cargar() async {
+    final s = context.servicios;
+    final turnos = s.turnos;
+    final ahora = s.reloj.ahora();
+    final abierto = await s.ordenes.turnoAbierto();
+    switch (_periodo) {
+      case _Periodo.hoy:
+        final t = await turnos.actualOUltimo();
+        if (t == null) {
+          return _Datos(
+            contexto: 'Aún no hay turnos',
+            titulo: 'VENTAS DEL TURNO',
+            resumen: ResumenVentas.vacio,
+            turnoAbierto: false,
+          );
+        }
+        final fin = t.cierre ?? ahora;
+        final previo = await turnos.semanaAnterior(t);
+        return _Datos(
+          contexto:
+              '${diaLargo(t.apertura)} · turno ${horaRedonda(t.apertura)} – '
+              '${horaRedonda(fin)}',
+          titulo: 'VENTAS DEL TURNO',
+          resumen: await turnos.resumen([t.id]),
+          turnoAbierto: abierto != null,
+          anterior: previo == null
+              ? null
+              : (await turnos.resumen([previo.id])).ventas,
+          comparacion: '${nombreDia(t.apertura)} anterior',
+        );
+      case _Periodo.semana:
+        final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+        final desde = hoy.subtract(const Duration(days: 6));
+        final hasta = hoy.add(const Duration(days: 1));
+        final ids = await turnos.turnosEntre(desde, hasta);
+        final antes = await turnos.turnosEntre(
+          desde.subtract(const Duration(days: 7)),
+          desde,
+        );
+        return _Datos(
+          contexto: 'Últimos 7 días · ${_turnos(ids.length)}',
+          titulo: 'VENTAS DE LA SEMANA',
+          resumen: await turnos.resumen(ids),
+          turnoAbierto: abierto != null,
+          anterior: antes.isEmpty ? null : (await turnos.resumen(antes)).ventas,
+          comparacion: 'semana anterior',
+        );
+      case _Periodo.mes:
+        final desde = DateTime(ahora.year, ahora.month);
+        final hasta = DateTime(ahora.year, ahora.month + 1);
+        final ids = await turnos.turnosEntre(desde, hasta);
+        final antes = await turnos.turnosEntre(
+          DateTime(ahora.year, ahora.month - 1),
+          desde,
+        );
+        return _Datos(
+          contexto: '${mesLargo(ahora)} · ${_turnos(ids.length)}',
+          titulo: 'VENTAS DEL MES',
+          resumen: await turnos.resumen(ids),
+          turnoAbierto: abierto != null,
+          anterior: antes.isEmpty ? null : (await turnos.resumen(antes)).ventas,
+          comparacion: 'mes anterior',
+        );
+      case _Periodo.rango:
+        final r = _rango!;
+        final ids = await turnos.turnosEntre(
+          r.start,
+          r.end.add(const Duration(days: 1)),
+        );
+        return _Datos(
+          contexto:
+              '${diaMes(r.start)} – ${diaMes(r.end)} · ${_turnos(ids.length)}',
+          titulo: 'VENTAS DEL RANGO',
+          resumen: await turnos.resumen(ids),
+          turnoAbierto: abierto != null,
+        );
+    }
+  }
+
+  static String _turnos(int n) => n == 1 ? '1 turno' : '$n turnos';
+
+  Future<void> _elegir(_Periodo p) async {
+    if (p == _Periodo.rango) {
+      final ahora = context.servicios.reloj.ahora();
+      final r = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(2026),
+        lastDate: ahora,
+        initialDateRange: _rango,
+        helpText: 'Rango de fechas',
+        saveText: 'Ver ventas',
+      );
+      if (r == null || !mounted) return;
+      _rango = r;
+    }
+    setState(() {
+      _periodo = p;
+      _datos = _vigilar();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const total = Muestra.ventasTurno;
-    const anterior = Muestra.ventasSabadoAnterior;
-    final variacion = ((total - anterior) * 100 / anterior).round();
-    final promedio = (total / Muestra.ordenesCobradas / 100).round() * 100;
+    return StreamBuilder<_Datos>(
+      stream: _datos,
+      builder: (context, foto) {
+        final d = foto.data;
+        if (d == null) {
+          return const MarcoConNav(
+            pestana: Pestana.ventas,
+            cuerpo: SizedBox.shrink(),
+          );
+        }
+        return _pantalla(d);
+      },
+    );
+  }
+
+  Widget _pantalla(_Datos d) {
+    final r = d.resumen;
+    final anterior = d.anterior;
+    final variacion = anterior == null || anterior == 0
+        ? null
+        : ((r.ventas - anterior) * 100 / anterior).round();
 
     return MarcoConNav(
       pestana: Pestana.ventas,
@@ -44,44 +210,56 @@ class PaginaVentas extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 34),
         children: [
           Encabezado(
-            contexto: '${Muestra.diaTurno} · turno ${Muestra.horarioTurno}',
+            contexto: d.contexto,
             titulo: 'VENTAS',
             derecha: [
-              _BotonCerrarCaja(alTocar: () => context.push(Rutas.cierreCaja)),
+              if (d.turnoAbierto)
+                _BotonCerrarCaja(alTocar: () => context.push(Rutas.cierreCaja)),
             ],
           ),
           const SizedBox(height: 6),
           Segmentado<_Periodo>.filtro(
             opciones: _Periodo.values,
-            valor: _Periodo.hoy,
+            valor: _periodo,
             etiqueta: (p) => p.nombre,
             tamanoTexto: 13,
-            alCambiar: (_) {},
+            alCambiar: _elegir,
           ),
           const SizedBox(height: 6),
-          _TarjetaTotal(total: total, anterior: anterior, variacion: variacion),
+          _TarjetaTotal(
+            titulo: d.titulo,
+            total: r.ventas,
+            anterior: anterior,
+            variacion: variacion,
+            comparacion: d.comparacion,
+          ),
           const SizedBox(height: 11),
           Row(
             children: [
               Expanded(
                 child: _MiniDato(
                   titulo: 'Órdenes cobradas',
-                  valor: '${Muestra.ordenesCobradas}',
+                  valor: '${r.cobradas}',
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: _MiniDato(
                   titulo: 'Ticket promedio',
-                  valor: cop(promedio),
+                  valor: cop(r.promedio),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const _PorMedio(ventas: Muestra.ventasPorMedio),
+          _PorMedio(
+            ventas: {
+              for (final m in MetodoPago.values)
+                if (r.medio(m) > 0) m: r.medio(m),
+            },
+          ),
           const SizedBox(height: 12),
-          const _PorHora(),
+          _PorHora(barras: r.porHora),
         ],
       ),
     );
@@ -129,18 +307,24 @@ final _rotulo = Tipo.poppins(
 
 class _TarjetaTotal extends StatelessWidget {
   const _TarjetaTotal({
+    required this.titulo,
     required this.total,
     required this.anterior,
     required this.variacion,
+    required this.comparacion,
   });
 
+  final String titulo;
   final int total;
-  final int anterior;
-  final int variacion;
+  final int? anterior;
+  final int? variacion;
+  final String? comparacion;
 
   @override
   Widget build(BuildContext context) {
-    final sube = variacion >= 0;
+    final v = variacion;
+    final sube = (v ?? 0) >= 0;
+    final color = sube ? Colores.pagado : Colores.alerta;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -151,7 +335,7 @@ class _TarjetaTotal extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('VENTAS DEL TURNO', style: _rotulo),
+          Text(titulo, style: _rotulo),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -161,44 +345,47 @@ class _TarjetaTotal extends StatelessWidget {
                   style: Tipo.bebas(48, color: Colores.dorado, alto: 50),
                 ),
               ),
-              // El Figma solo dibuja el caso de subida.
-              Semantics(
-                label: '${sube ? 'Sube' : 'Baja'} $variacion %',
-                excludeSemantics: true,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colores.pagado14,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      const IconoSvg(
-                        Icono.up,
-                        tamano: 14,
-                        color: Colores.pagado,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${sube ? '+' : ''}$variacion%',
-                        style: Tipo.poppins(
-                          12,
-                          peso: Peso.semibold,
-                          color: Colores.pagado,
+              // El Figma solo dibuja la subida; la bajada va en rojo y con la
+              // flecha hacia abajo.
+              if (v != null)
+                Semantics(
+                  label: '${sube ? 'Sube' : 'Baja'} ${v.abs()} %',
+                  excludeSemantics: true,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: sube ? Colores.pagado14 : Colores.alerta14,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        RotatedBox(
+                          quarterTurns: sube ? 0 : 2,
+                          child: IconoSvg(Icono.up, tamano: 14, color: color),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          '${sube ? '+' : ''}$v%',
+                          style: Tipo.poppins(
+                            12,
+                            peso: Peso.semibold,
+                            color: color,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            'vs. sábado anterior (${cop(anterior)})',
+            anterior == null || comparacion == null
+                ? 'Sin datos para comparar'
+                : 'vs. $comparacion (${cop(anterior!)})',
             style: Tipo.poppins(12, color: Colores.texto2),
           ),
         ],
@@ -233,10 +420,10 @@ class _MiniDato extends StatelessWidget {
   }
 }
 
-Color _colorMedio(MedioPago m) => switch (m) {
-  MedioPago.efectivo => Colores.pagado,
-  MedioPago.nequi => Colores.nequi,
-  MedioPago.qr => Colores.fuego,
+Color _colorMedio(MetodoPago m) => switch (m) {
+  MetodoPago.efectivo => Colores.pagado,
+  MetodoPago.nequi => Colores.nequi,
+  MetodoPago.qr => Colores.fuego,
 };
 
 /// «Por medio de pago»: barra repartida y leyenda con valor y porcentaje
@@ -244,12 +431,15 @@ Color _colorMedio(MedioPago m) => switch (m) {
 class _PorMedio extends StatelessWidget {
   const _PorMedio({required this.ventas});
 
-  final Map<MedioPago, int> ventas;
+  final Map<MetodoPago, int> ventas;
 
   @override
   Widget build(BuildContext context) {
     final total = ventas.values.fold(0, (s, v) => s + v);
     final medios = ventas.entries.toList();
+    if (total == 0) {
+      return _Vacio(titulo: 'Por medio de pago');
+    }
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -315,15 +505,21 @@ class _PorMedio extends StatelessWidget {
 }
 
 class _PorHora extends StatelessWidget {
-  const _PorHora();
+  const _PorHora({required this.barras});
+
+  /// `(hora, valor)` en el orden del servicio.
+  final List<(int, int)> barras;
 
   static const _altoPico = 70.0;
 
   @override
   Widget build(BuildContext context) {
-    const barras = Muestra.barrasPorHora;
-    final pico = barras.map((b) => b.alto).reduce((a, b) => a > b ? a : b);
-    final resumen = 'Pico ${Muestra.horaPico} · ${cop(Muestra.ventasHoraPico)}';
+    if (barras.isEmpty) return _Vacio(titulo: 'Ventas por hora');
+    final (horaPico, pico) = barras.reduce((a, b) => a.$2 >= b.$2 ? a : b);
+    final inicio = barras.first.$1;
+    final fin = barras.last.$1;
+    final resumen =
+        'Pico ${horaRedonda(DateTime(2000, 1, 1, horaPico))} · ${cop(pico)}';
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -346,7 +542,10 @@ class _PorHora extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Semantics(
-            label: 'Ventas por hora, de 6 p. m. a 12 a. m. $resumen',
+            label:
+                'Ventas por hora, de '
+                '${horaRedonda(DateTime(2000, 1, 1, inicio))} a '
+                '${horaRedonda(DateTime(2000, 1, 1, fin))}. $resumen',
             excludeSemantics: true,
             child: SizedBox(
               height: 96,
@@ -354,15 +553,16 @@ class _PorHora extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (final b in barras)
+                  for (final (hora, valor) in barras)
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
                           width: 28,
-                          height: b.alto / pico * _altoPico,
+                          // Alto redondeado al punto, como el Figma.
+                          height: (valor / pico * _altoPico).roundToDouble(),
                           decoration: BoxDecoration(
-                            color: b.alto == pico
+                            color: valor == pico
                                 ? Colores.fuego
                                 : Colores.fuego45,
                             borderRadius: BorderRadius.circular(6),
@@ -370,7 +570,7 @@ class _PorHora extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          b.hora,
+                          horaBarra(hora),
                           style: Tipo.poppins(10, color: Colores.texto2),
                         ),
                       ],
@@ -383,4 +583,41 @@ class _PorHora extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tarjeta sin ventas en el período.
+class _Vacio extends StatelessWidget {
+  const _Vacio({required this.titulo});
+
+  final String titulo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colores.superficie,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titulo, style: Tipo.poppins(14, peso: Peso.semibold)),
+          const SizedBox(height: 8),
+          Text(
+            'Sin ventas en este período.',
+            style: Tipo.poppins(12, color: Colores.texto3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on MetodoPago {
+  String get nombre => switch (this) {
+    MetodoPago.efectivo => 'Efectivo',
+    MetodoPago.nequi => 'Nequi',
+    MetodoPago.qr => 'QR',
+  };
 }

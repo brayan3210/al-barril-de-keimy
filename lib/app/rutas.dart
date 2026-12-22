@@ -63,12 +63,13 @@ abstract final class Rutas {
   static String transferenciaDe(int orden, MetodoPago metodo, int monto) =>
       '$cobrar/$orden/transferencia?metodo=${metodo.name}&monto=$monto';
   static String pagoDe(int orden) => '$pagoRegistrado/$orden';
+  static String cierreDe(int turno) => '$imprimirCierre/$turno';
   static String reciboDe(int orden) => '$imprimirRecibo/$orden';
 
   // 4 · Administración
   static const ventas = '/ventas'; // 09
   static const cierreCaja = '/caja'; // 16
-  static const imprimirCierre = '/caja/cierre'; // 16b
+  static const imprimirCierre = '/cierre'; // 16b
   static const inventario = '/inventario'; // 10
   static const entradaMercancia = '/inventario/entrada'; // 17
   static const ajustes = '/ajustes'; // 12
@@ -92,6 +93,7 @@ const _publicas = {Rutas.ingreso, Rutas.pin, Rutas.sistemaVisual};
 const _delDuenio = [
   Rutas.ventas,
   Rutas.cierreCaja,
+  Rutas.imprimirCierre,
   Rutas.inventario,
   Rutas.ajustes,
 ];
@@ -187,12 +189,10 @@ GoRouter crearRouter(Sesion sesion, {String? inicio}) {
       GoRoute(
         path: Rutas.cierreCaja,
         builder: (_, _) => const PaginaCierreCaja(),
-        routes: [
-          GoRoute(
-            path: 'cierre',
-            builder: (_, _) => const PaginaImprimirCierre(),
-          ),
-        ],
+      ),
+      GoRoute(
+        path: '${Rutas.imprimirCierre}/:turno',
+        builder: (_, e) => PaginaImprimirCierre(turnoId: _id(e, 'turno')),
       ),
       GoRoute(
         path: Rutas.inventario,
