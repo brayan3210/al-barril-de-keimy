@@ -215,6 +215,93 @@ abstract final class Tickets {
         r.trim().replaceAll('{telefono}', telefono.trim()),
   ];
 
+  static const _dias = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'];
+
+  /// Ticket de cierre de caja: ventas por medio, caja (base, esperado,
+  /// contado, diferencia), los más vendidos, stock bajo y el respaldo.
+  static List<LineaTicket> cierre({
+    required String negocio,
+    required String cerro,
+    required DateTime apertura,
+    required DateTime cierre,
+    required int cobradas,
+    required int anuladas,
+    required int promedio,
+    required int efectivo,
+    required int nequi,
+    required int qr,
+    required int base,
+    required int contado,
+    String? nota,
+    required List<(String, int)> masVendidos,
+    required int stockBajo,
+    required String respaldo,
+  }) {
+    final total = efectivo + nequi + qr;
+    final esperado = base + efectivo;
+    final diferencia = contado - esperado;
+    String fila(String a, int b) => T.fila(a, T.valor(b));
+    return [
+      LineaTicket(
+        T.centrar(T.sinTildes(negocio.toUpperCase())),
+        EstiloTicket.negrita,
+      ),
+      LineaTicket(
+        T.centrar('CIERRE DE CAJA', T.anchoGrande),
+        EstiloTicket.grande,
+      ),
+      const LineaTicket(_igual),
+      LineaTicket(
+        T.fila(
+          '${_dias[apertura.weekday - 1]} ${T.fecha(apertura)}',
+          T.sinTildes(cerro),
+        ),
+      ),
+      LineaTicket(T.fila('Apertura', T.hora(apertura))),
+      LineaTicket(T.fila('Cierre', T.hora(cierre))),
+      const LineaTicket.vacia(),
+      const LineaTicket('VENTAS', EstiloTicket.invertido),
+      LineaTicket(fila('Ordenes cobradas', cobradas)),
+      LineaTicket(fila('Ordenes anuladas', anuladas)),
+      LineaTicket(fila('Ticket promedio', promedio)),
+      const LineaTicket('. . . . . . . . . . . . . . . .'),
+      LineaTicket(fila('Efectivo', efectivo)),
+      LineaTicket(fila('Nequi', nequi)),
+      LineaTicket(fila('QR', qr)),
+      LineaTicket(fila('TOTAL', total), EstiloTicket.negrita),
+      const LineaTicket.vacia(),
+      const LineaTicket('CAJA', EstiloTicket.invertido),
+      LineaTicket(fila('Base inicial', base)),
+      LineaTicket(fila('Efectivo esperado', esperado)),
+      LineaTicket(fila('Efectivo contado', contado)),
+      LineaTicket(fila('DIFERENCIA', diferencia), EstiloTicket.negrita),
+      // Las diferencias no se borran: con nota o «Sin justificar».
+      if (nota != null && nota.trim().isNotEmpty)
+        for (final r in T.partir(
+          'Nota: ${T.sinTildes(nota.trim())}',
+          T.ancho,
+          sangria: '      ',
+        ))
+          LineaTicket(r)
+      else if (diferencia != 0)
+        const LineaTicket('Sin justificar'),
+      const LineaTicket.vacia(),
+      const LineaTicket('MAS VENDIDOS', EstiloTicket.invertido),
+      for (final (nombre, unidades) in masVendidos)
+        LineaTicket(T.fila(T.sinTildes(nombre), '$unidades')),
+      const LineaTicket(_guion),
+      LineaTicket(
+        T.fila(
+          'Stock bajo',
+          stockBajo == 1 ? '1 producto' : '$stockBajo productos',
+        ),
+      ),
+      LineaTicket(T.fila('Respaldo Drive', T.sinTildes(respaldo))),
+      const LineaTicket.vacia(),
+      const LineaTicket('Firma: _______________'),
+    ];
+  }
+
   /// Ticket de prueba de la impresora.
   static List<LineaTicket> prueba({
     required String negocio,

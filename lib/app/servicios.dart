@@ -4,6 +4,7 @@ import '../datos/base/base_datos.dart';
 import '../datos/repos/repo_ajustes.dart';
 import '../datos/repos/repo_menu.dart';
 import '../datos/repos/repo_ordenes.dart';
+import '../datos/repos/repo_turnos.dart';
 import '../datos/repos/repo_usuarios.dart';
 import '../servicios/cuenta_google.dart';
 import '../servicios/fotos.dart';
@@ -42,6 +43,7 @@ class Servicios {
   late final usuarios = RepoUsuarios(db, reloj);
   late final menu = RepoMenu(db);
   late final ordenes = RepoOrdenes(db, reloj, ajustes);
+  late final turnos = RepoTurnos(db, reloj, ordenes);
   late final impresion = ServicioImpresion(ajustes, impresora);
 
   /// Lo que hay que leer antes de mostrar la app.
