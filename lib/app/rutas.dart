@@ -10,6 +10,8 @@ import '../pantallas/administracion/pagina_entrada_mercancia.dart';
 import '../pantallas/administracion/pagina_imprimir_cierre.dart';
 import '../pantallas/administracion/pagina_inventario.dart';
 import '../pantallas/administracion/pagina_menu.dart';
+import '../pantallas/administracion/pagina_negocio.dart';
+import '../pantallas/administracion/pagina_usuarios.dart';
 import '../pantallas/administracion/pagina_ventas.dart';
 import '../pantallas/cobro/pagina_cobrar.dart';
 import '../pantallas/cobro/pagina_imprimir_recibo.dart';
@@ -20,6 +22,7 @@ import '../pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
 import '../pantallas/pedido_y_comanda/pagina_revisar_orden.dart';
 import '../pantallas/pedido_y_comanda/pagina_tomar_pedido.dart';
 import '../pantallas/sistema_visual/pagina_sistema_visual.dart';
+import 'sesion.dart';
 
 /// Direcciones de las pantallas. Los números son los del Figma.
 abstract final class Rutas {
@@ -50,17 +53,43 @@ abstract final class Rutas {
   static const entradaMercancia = '/inventario/entrada'; // 17
   static const ajustes = '/ajustes'; // 12
   static const menu = '/ajustes/menu'; // 11
+  static const usuarios = '/ajustes/usuarios';
+  static const negocio = '/ajustes/negocio';
 }
 
 /// Las pestañas cambian sin animación, como en el prototipo.
 Page<void> _sinTransicion(GoRouterState estado, Widget pagina) =>
     NoTransitionPage<void>(key: estado.pageKey, child: pagina);
 
-/// [inicio] solo se usa en pruebas; en la app se arranca en `/` (→ Ingreso)
-/// o en la ruta que pida `flutter run --route=...`.
-GoRouter crearRouter({String? inicio}) {
+/// Pantallas que se ven sin haber entrado.
+const _publicas = {Rutas.ingreso, Rutas.pin, Rutas.sistemaVisual};
+
+/// Pantallas del dueño (el mesero solo ve Mesas, Comandas, el pedido y el
+/// cobro).
+const _delDuenio = [
+  Rutas.ventas,
+  Rutas.cierreCaja,
+  Rutas.inventario,
+  Rutas.ajustes,
+];
+
+/// Sin sesión se va a Ingreso; con sesión, Ingreso lleva a Mesas; el mesero
+/// no entra a las pantallas del dueño.
+String? _guardia(Sesion sesion, GoRouterState estado) {
+  final ruta = estado.matchedLocation;
+  if (!sesion.activa) return _publicas.contains(ruta) ? null : Rutas.ingreso;
+  if (ruta == Rutas.ingreso || ruta == Rutas.pin) return Rutas.mesas;
+  if (!sesion.esDuenio && _delDuenio.any(ruta.startsWith)) return Rutas.mesas;
+  return null;
+}
+
+/// [inicio] solo se usa en pruebas; en la app se arranca en `/` (→ Ingreso
+/// o Mesas si hay sesión) o en la ruta que pida `flutter run --route=...`.
+GoRouter crearRouter(Sesion sesion, {String? inicio}) {
   return GoRouter(
     initialLocation: inicio,
+    refreshListenable: sesion,
+    redirect: (_, estado) => _guardia(sesion, estado),
     routes: [
       GoRoute(path: '/', redirect: (_, _) => Rutas.ingreso),
       GoRoute(
@@ -137,7 +166,11 @@ GoRouter crearRouter({String? inicio}) {
       GoRoute(
         path: Rutas.ajustes,
         pageBuilder: (_, e) => _sinTransicion(e, const PaginaAjustes()),
-        routes: [GoRoute(path: 'menu', builder: (_, _) => const PaginaMenu())],
+        routes: [
+          GoRoute(path: 'menu', builder: (_, _) => const PaginaMenu()),
+          GoRoute(path: 'usuarios', builder: (_, _) => const PaginaUsuarios()),
+          GoRoute(path: 'negocio', builder: (_, _) => const PaginaNegocio()),
+        ],
       ),
     ],
   );

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Configuración local de Google (ID de cliente): ver docs/05
+/config/google.json

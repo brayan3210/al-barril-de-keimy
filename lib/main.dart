@@ -2,7 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/servicios.dart';
+import 'app/sesion.dart';
 import 'core/tema/colores.dart';
+import 'datos/base/base_datos.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,5 +19,7 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
-  runApp(const AppKeimy());
+  final servicios = Servicios(db: await BaseDatos.abrir());
+  final sesion = await Sesion.cargar(servicios);
+  runApp(AppKeimy(servicios: servicios, sesion: sesion));
 }

@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Google (ingreso del dueño) y Drive (respaldos). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="al_barril_keimy"
+        android:label="Al Barril de Keimy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
