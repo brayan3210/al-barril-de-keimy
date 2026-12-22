@@ -158,3 +158,39 @@ enum MedioPago {
   /// Segunda línea de la tarjeta del medio de pago.
   final String detalle;
 }
+
+enum TipoExistencia {
+  bebida('Bebida'),
+  insumo('Insumo');
+
+  const TipoExistencia(this.nombre);
+  final String nombre;
+}
+
+/// Cómo va la existencia frente a su mínimo (color de la barra en 10).
+enum NivelExistencia { bien, cerca, bajo }
+
+/// Una línea del inventario (10).
+class Existencia {
+  const Existencia({
+    required this.nombre,
+    required this.tipo,
+    required this.cantidad,
+    required this.minimo,
+    required this.unidad,
+    required this.llenado,
+    required this.nivel,
+  });
+
+  final String nombre;
+  final TipoExistencia tipo;
+  final double cantidad;
+  final double minimo;
+
+  /// «und» o «kg».
+  final String unidad;
+
+  /// Parte llena de la barra (0 a 1), como la dibuja el Figma.
+  final double llenado;
+  final NivelExistencia nivel;
+}

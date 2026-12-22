@@ -6,7 +6,9 @@ import '../pantallas/acceso_y_mesas/pagina_ingreso.dart';
 import '../pantallas/acceso_y_mesas/pagina_mesas.dart';
 import '../pantallas/acceso_y_mesas/pagina_pin.dart';
 import '../pantallas/administracion/pagina_cierre_caja.dart';
+import '../pantallas/administracion/pagina_entrada_mercancia.dart';
 import '../pantallas/administracion/pagina_imprimir_cierre.dart';
+import '../pantallas/administracion/pagina_inventario.dart';
 import '../pantallas/administracion/pagina_ventas.dart';
 import '../pantallas/cobro/pagina_cobrar.dart';
 import '../pantallas/cobro/pagina_imprimir_recibo.dart';
@@ -124,15 +126,13 @@ GoRouter crearRouter({String? inicio}) {
       ),
       GoRoute(
         path: Rutas.inventario,
-        pageBuilder: (_, e) => _sinTransicion(
-          e,
-          const PaginaPendiente(
-            numero: '10',
-            titulo: 'Inventario',
-            seccion: 4,
-            pestana: Pestana.inventario,
+        pageBuilder: (_, e) => _sinTransicion(e, const PaginaInventario()),
+        routes: [
+          GoRoute(
+            path: 'entrada',
+            builder: (_, _) => const PaginaEntradaMercancia(),
           ),
-        ),
+        ],
       ),
       GoRoute(
         path: Rutas.ajustes,
