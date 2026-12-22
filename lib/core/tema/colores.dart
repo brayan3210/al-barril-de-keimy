@@ -52,6 +52,9 @@ abstract final class Colores {
   static const dorado35 = Color(0x59FBBF24);
   static const dorado50 = Color(0x80FBBF24);
   static const dorado90 = Color(0xE6FBBF24);
+  static const alerta10 = Color(0x1AEF4444);
+  static const alerta14 = Color(0x24EF4444);
+  static const alerta40 = Color(0x66EF4444);
   static const pagado10 = Color(0x1A22C55E);
   static const pagado12 = Color(0x1F22C55E);
   static const pagado14 = Color(0x2422C55E);
@@ -76,4 +79,5 @@ abstract final class Colores {
 
   /// Sombra del botón flotante «Nueva orden».
   static const sombraFuego = Color(0x66FA7317);
+  static const sombraFuego35 = Color(0x59FA7317);
 }

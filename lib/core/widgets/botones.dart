@@ -269,7 +269,8 @@ class Contador extends StatelessWidget {
        _numero = 24,
        _fondo = Colores.fuego,
        _tinta = Colores.tinta,
-       _grueso = true;
+       _grueso = true,
+       signo = false;
 
   const Contador.discreto({
     super.key,
@@ -286,16 +287,19 @@ class Contador extends StatelessWidget {
        _numero = 22,
        _fondo = Colores.superficie,
        _tinta = Colores.texto,
-       _grueso = false;
+       _grueso = false,
+       signo = false;
 
-  /// Conteo de billetes del cierre de caja (16): como el discreto, sobre
-  /// superficie 2, número Bebas 20 y desde 0.
+  /// Conteo de billetes del cierre de caja (16) y unidades recibidas de la
+  /// entrada de mercancía (17): como el discreto, sobre superficie 2, número
+  /// Bebas 20 y desde 0. En 17 el número lleva «+» ([signo]).
   const Contador.billetes({
     super.key,
     required this.valor,
     required this.alCambiar,
     this.minimo = 0,
     this.maximo = 999,
+    this.signo = false,
   }) : _alto = 36,
        _radio = 10,
        _relleno = 4,
@@ -311,6 +315,9 @@ class Contador extends StatelessWidget {
   final ValueChanged<int> alCambiar;
   final int minimo;
   final int maximo;
+
+  /// Muestra `+24` en vez de `24` cuando el valor es mayor que 0.
+  final bool signo;
 
   final double _alto;
   final double _radio;
@@ -360,7 +367,10 @@ class Contador extends StatelessWidget {
           Semantics(
             label: 'Cantidad $valor',
             excludeSemantics: true,
-            child: Text('$valor', style: Tipo.bebas(_numero, color: _tinta)),
+            child: Text(
+              signo && valor > 0 ? '+$valor' : '$valor',
+              style: Tipo.bebas(_numero, color: _tinta),
+            ),
           ),
           SizedBox(width: _separacion),
           boton(

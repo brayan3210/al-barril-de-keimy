@@ -20,6 +20,7 @@ class CampoTexto extends StatefulWidget {
     this.formatos = const [],
     this.accion = TextInputAction.next,
     this.mayusculas = TextCapitalization.none,
+    this.fondo = Colores.superficie2,
   });
 
   final String etiqueta;
@@ -29,6 +30,9 @@ class CampoTexto extends StatefulWidget {
   final List<TextInputFormatter> formatos;
   final TextInputAction accion;
   final TextCapitalization mayusculas;
+
+  /// Superficie 2 sobre hojas y tarjetas; superficie sobre el fondo (17).
+  final Color fondo;
 
   @override
   State<CampoTexto> createState() => _CampoTextoState();
@@ -67,7 +71,7 @@ class _CampoTextoState extends State<CampoTexto> {
             height: 50,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: Colores.superficie2,
+              color: widget.fondo,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: activo ? Colores.fuego : Colores.borde,
