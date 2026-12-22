@@ -53,6 +53,7 @@ lib/
     impresion/              ESC/POS, tickets (comanda, recibo, cierre) e impresora
     respaldo/               copias en el Drive del dueño (appDataFolder)
     fotos.dart              cámara y galería (comprobantes, facturas, QR)
+    exportar_csv.dart       ventas para el contador
 android/app/src/main/kotlin/…/
   ImpresoraBluetooth.kt     conexión Bluetooth clásica con la térmica
   pantallas/

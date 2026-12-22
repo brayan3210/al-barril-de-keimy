@@ -116,6 +116,8 @@ El Figma no define estos casos; se resuelven antes de la fase que los toca:
 - **Recetas iniciales:** la base nace con las bebidas (1 und cada una), la hamburguesa (receta de ejemplo del Figma), el wrap (1 tortilla), la rellena y la mixta (1 rellena). Las de las picadas y el sándwich están por confirmar con Keimy.
 - **12 · correo del dueño:** el Figma muestra un correo que parece real. Como el repositorio es público, la app usa **keimy@ejemplo.com**; el real llega con el ingreso de Google (fase 1).
 - **12 · opciones sin pantalla:** *resueltas en las fases 1 a 5* con los componentes de la app: impresora (elegir y probar), medios de pago, usuarios y PIN, mesas, datos del negocio, «Respaldar ahora» y «Restaurar» (lista de respaldos y confirmación). El detalle de la impresora se corta en el Figma; la app lo termina en «…».
+- **09 · exportar ventas:** botón al final de Ventas (no está en el Figma): comparte un CSV con las órdenes cobradas del período (separado por «;», con tildes legibles en Excel).
+- **Ajuste en campo:** las correcciones de velocidad y textos salen de noches reales de servicio; la lista de qué revisar está en [06-prueba-en-campo.md](06-prueba-en-campo.md).
 - **02 · «Respaldado»:** el chip sale verde si hubo un respaldo en las últimas 36 horas; si no, dorado con «Sin respaldo».
 
 ## Pendientes por confirmar con Keimy (del plan)

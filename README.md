@@ -37,7 +37,7 @@ Las secciones de diseño usaron **datos de muestra** (los mismos del Figma). La 
 | v1.0.0 | 3 · Cobro | Efectivo, Nequi/QR, pago mixto, recibo impreso y por WhatsApp | Lista |
 | v1.1.0 | 4 · Panel del dueño | Turnos, ventas, cierre de caja y ticket de cierre | Lista |
 | v1.2.0 | 5 · Inventario y respaldo | Recetas, descuento automático, entradas y respaldo en Drive | Lista |
-| v1.3.0 | 6 · Ajuste en campo | Exportar ventas a CSV | Pendiente |
+| v1.3.0 | 6 · Ajuste en campo | Exportar ventas a CSV y guía para las noches de prueba | Lista |
 
 Para entrar con Google hay que configurar el ID de cliente una vez: [docs/05-google-y-drive.md](docs/05-google-y-drive.md).
 
@@ -73,6 +73,7 @@ flutter test
 - [docs/03-guia-desarrollo.md](docs/03-guia-desarrollo.md): arquitectura local, carpetas y reglas de diseño.
 - [docs/04-navegacion.md](docs/04-navegacion.md): a dónde lleva cada botón (igual al prototipo).
 - [docs/05-google-y-drive.md](docs/05-google-y-drive.md): configurar Google (ingreso del dueño) y Drive (respaldos).
+- [docs/06-prueba-en-campo.md](docs/06-prueba-en-campo.md): qué preparar y revisar en las primeras noches de servicio.
 
 ## Licencias de terceros
 
