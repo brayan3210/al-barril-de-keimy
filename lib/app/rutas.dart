@@ -9,6 +9,7 @@ import '../pantallas/administracion/pagina_cierre_caja.dart';
 import '../pantallas/administracion/pagina_entrada_mercancia.dart';
 import '../pantallas/administracion/pagina_imprimir_cierre.dart';
 import '../pantallas/administracion/pagina_inventario.dart';
+import '../pantallas/administracion/pagina_medios_pago.dart';
 import '../pantallas/administracion/pagina_menu.dart';
 import '../pantallas/administracion/pagina_negocio.dart';
 import '../pantallas/administracion/pagina_usuarios.dart';
@@ -22,6 +23,7 @@ import '../pantallas/pedido_y_comanda/pagina_imprimir_comanda.dart';
 import '../pantallas/pedido_y_comanda/pagina_revisar_orden.dart';
 import '../pantallas/pedido_y_comanda/pagina_tomar_pedido.dart';
 import '../pantallas/sistema_visual/pagina_sistema_visual.dart';
+import '../datos/base/tablas.dart' show MetodoPago;
 import '../datos/repos/repo_ordenes.dart';
 import 'sesion.dart';
 
@@ -57,6 +59,12 @@ abstract final class Rutas {
   static const pagoRegistrado = '/pago'; // 08
   static const imprimirRecibo = '/recibo'; // 15
 
+  static String cobrarDe(int orden) => '$cobrar/$orden';
+  static String transferenciaDe(int orden, MetodoPago metodo, int monto) =>
+      '$cobrar/$orden/transferencia?metodo=${metodo.name}&monto=$monto';
+  static String pagoDe(int orden) => '$pagoRegistrado/$orden';
+  static String reciboDe(int orden) => '$imprimirRecibo/$orden';
+
   // 4 · Administración
   static const ventas = '/ventas'; // 09
   static const cierreCaja = '/caja'; // 16
@@ -67,6 +75,7 @@ abstract final class Rutas {
   static const menu = '/ajustes/menu'; // 11
   static const usuarios = '/ajustes/usuarios';
   static const negocio = '/ajustes/negocio';
+  static const mediosPago = '/ajustes/pagos';
 }
 
 /// Las pestañas cambian sin animación, como en el prototipo.
@@ -148,22 +157,28 @@ GoRouter crearRouter(Sesion sesion, {String? inicio}) {
         builder: (_, e) => PaginaImprimirComanda(comandaId: _id(e, 'comanda')),
       ),
       GoRoute(
-        path: Rutas.cobrar,
-        builder: (_, _) => const PaginaCobrar(),
+        path: '${Rutas.cobrar}/:orden',
+        builder: (_, e) => PaginaCobrar(ordenId: _id(e, 'orden')),
         routes: [
           GoRoute(
             path: 'transferencia',
-            builder: (_, _) => const PaginaTransferencia(),
+            builder: (_, e) => PaginaTransferencia(
+              ordenId: _id(e, 'orden'),
+              metodo: MetodoPago.values.byName(
+                e.uri.queryParameters['metodo'] ?? 'nequi',
+              ),
+              monto: int.parse(e.uri.queryParameters['monto'] ?? '0'),
+            ),
           ),
         ],
       ),
       GoRoute(
-        path: Rutas.pagoRegistrado,
-        builder: (_, _) => const PaginaPagoRegistrado(),
+        path: '${Rutas.pagoRegistrado}/:orden',
+        builder: (_, e) => PaginaPagoRegistrado(ordenId: _id(e, 'orden')),
       ),
       GoRoute(
-        path: Rutas.imprimirRecibo,
-        builder: (_, _) => const PaginaImprimirRecibo(),
+        path: '${Rutas.imprimirRecibo}/:orden',
+        builder: (_, e) => PaginaImprimirRecibo(ordenId: _id(e, 'orden')),
       ),
       GoRoute(
         path: Rutas.ventas,
@@ -196,6 +211,7 @@ GoRouter crearRouter(Sesion sesion, {String? inicio}) {
           GoRoute(path: 'menu', builder: (_, _) => const PaginaMenu()),
           GoRoute(path: 'usuarios', builder: (_, _) => const PaginaUsuarios()),
           GoRoute(path: 'negocio', builder: (_, _) => const PaginaNegocio()),
+          GoRoute(path: 'pagos', builder: (_, _) => const PaginaMediosPago()),
         ],
       ),
     ],

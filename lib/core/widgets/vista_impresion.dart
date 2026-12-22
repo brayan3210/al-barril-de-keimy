@@ -33,6 +33,7 @@ class VistaImpresion extends StatefulWidget {
     this.alCambiarImpresora,
     this.copias = 1,
     this.corte = true,
+    this.llaveTicket,
   });
 
   final String titulo;
@@ -54,6 +55,9 @@ class VistaImpresion extends StatefulWidget {
   final VoidCallback? alCambiarImpresora;
   final int copias;
   final bool corte;
+
+  /// Para sacar una imagen del ticket (recibo por WhatsApp).
+  final GlobalKey? llaveTicket;
 
   @override
   State<VistaImpresion> createState() => _VistaImpresionState();
@@ -94,7 +98,14 @@ class _VistaImpresionState extends State<VistaImpresion> {
                 alCambiar: widget.alCambiarImpresora,
               ),
               const SizedBox(height: 12),
-              Expanded(child: _Bandeja(ticket: widget.ticket)),
+              Expanded(
+                child: _Bandeja(
+                  ticket: RepaintBoundary(
+                    key: widget.llaveTicket,
+                    child: widget.ticket,
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -236,7 +247,7 @@ class _Impresora extends StatelessWidget {
 class _Bandeja extends StatelessWidget {
   const _Bandeja({required this.ticket});
 
-  final TicketTermico ticket;
+  final Widget ticket;
 
   static const _escala = 0.7;
 

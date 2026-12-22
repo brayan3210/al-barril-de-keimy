@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../core/formato/dinero.dart';
 import '../../core/formato/tiempo.dart';
 import '../../core/tema/colores.dart';
@@ -10,21 +11,44 @@ import '../../core/widgets/botones.dart';
 import '../../core/widgets/decoracion.dart';
 import '../../core/widgets/icono.dart';
 import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
 
 /// 08 · Pago confirmado.
 ///
-/// «Imprimir recibo» y «Enviar recibo por WhatsApp» abren 15; «Liberar
-/// mesa» vuelve a 02 · Mesas. Registrar el pago y liberar la mesa de
-/// verdad llega en la fase 3 (cobro).
-class PaginaPagoRegistrado extends StatelessWidget {
-  const PaginaPagoRegistrado({super.key});
+/// La cuenta ya quedó cobrada y la mesa libre. «Imprimir recibo» y «Enviar
+/// recibo por WhatsApp» abren 15; «Liberar mesa» vuelve a 02 · Mesas.
+class PaginaPagoRegistrado extends StatefulWidget {
+  const PaginaPagoRegistrado({super.key, required this.ordenId});
+
+  final int ordenId;
+
+  @override
+  State<PaginaPagoRegistrado> createState() => _PaginaPagoRegistradoState();
+}
+
+class _PaginaPagoRegistradoState extends State<PaginaPagoRegistrado> {
+  late final _orden = context.servicios.ordenes.orden(widget.ordenId);
 
   @override
   Widget build(BuildContext context) {
-    final orden = Muestra.ordenMesa3;
-    const recibido = Muestra.recibidoEfectivo;
+    return FutureBuilder<Orden?>(
+      future: _orden,
+      builder: (context, foto) {
+        final o = foto.data;
+        if (o == null) return const Scaffold();
+        return _pantalla(o);
+      },
+    );
+  }
+
+  Widget _pantalla(Orden orden) {
     final total = orden.total;
+    final metodos = {for (final p in orden.pagos) p.metodo};
+    final recibido = orden.pagos.fold(0, (s, p) => s + (p.recibido ?? p.monto));
+    final cambio = orden.pagos.fold(0, (s, p) => s + (p.cambio ?? 0));
+    final hora = orden.cerrada ?? orden.abierta;
+    final liberar = orden.tipo == TipoOrden.mesa
+        ? 'Liberar mesa ${orden.mesa} y volver'
+        : 'Terminar y volver';
 
     return Scaffold(
       body: SafeArea(
@@ -75,15 +99,18 @@ class PaginaPagoRegistrado extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Mesa ${orden.mesa} · Orden ${orden.codigo} · '
-                          '${horaCorta(Muestra.horaPago)}',
+                          '${orden.nombre} · Orden ${orden.codigo} · '
+                          '${horaCorta(hora)}',
                           style: Tipo.poppins(13, color: Colores.texto2),
                         ),
                         const SizedBox(height: 25),
                         _Resumen(
                           total: total,
-                          medio: MedioPago.efectivo,
+                          metodo: metodos.length == 1
+                              ? metodos.single.nombre
+                              : 'Mixto',
                           recibido: recibido,
+                          cambio: cambio,
                         ),
                         const Spacer(),
                         const SizedBox(height: 24),
@@ -93,7 +120,7 @@ class PaginaPagoRegistrado extends StatelessWidget {
                           fondo: Colores.superficie,
                           grosorBorde: 1,
                           peso: Peso.semibold,
-                          alTocar: () => context.push(Rutas.imprimirRecibo),
+                          alTocar: () => context.push(Rutas.reciboDe(orden.id)),
                         ),
                         const SizedBox(height: 10),
                         BotonContorno(
@@ -102,11 +129,11 @@ class PaginaPagoRegistrado extends StatelessWidget {
                           fondo: Colores.superficie,
                           grosorBorde: 1,
                           peso: Peso.semibold,
-                          alTocar: () => context.push(Rutas.imprimirRecibo),
+                          alTocar: () => context.push(Rutas.reciboDe(orden.id)),
                         ),
                         const SizedBox(height: 10),
                         BotonPrimario(
-                          texto: 'Liberar mesa ${orden.mesa} y volver',
+                          texto: liberar,
                           alTocar: () => context.go(Rutas.mesas),
                         ),
                       ],
@@ -125,13 +152,15 @@ class PaginaPagoRegistrado extends StatelessWidget {
 class _Resumen extends StatelessWidget {
   const _Resumen({
     required this.total,
-    required this.medio,
+    required this.metodo,
     required this.recibido,
+    required this.cambio,
   });
 
   final int total;
-  final MedioPago medio;
+  final String metodo;
   final int recibido;
+  final int cambio;
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +186,7 @@ class _Resumen extends StatelessWidget {
           const SizedBox(height: 10),
           fila(
             'Método',
-            medio.nombre,
+            metodo,
             Tipo.poppins(14, peso: Peso.semibold, color: Colores.pagado),
           ),
           const SizedBox(height: 10),
@@ -169,14 +198,19 @@ class _Resumen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Cambio', style: Tipo.poppins(15, peso: Peso.medium)),
-              Text(
-                cop(recibido - total),
-                style: Tipo.bebas(30, color: Colores.pagado),
-              ),
+              Text(cop(cambio), style: Tipo.bebas(30, color: Colores.pagado)),
             ],
           ),
         ],
       ),
     );
   }
+}
+
+extension NombreMetodo on MetodoPago {
+  String get nombre => switch (this) {
+    MetodoPago.efectivo => 'Efectivo',
+    MetodoPago.nequi => 'Nequi',
+    MetodoPago.qr => 'QR',
+  };
 }
