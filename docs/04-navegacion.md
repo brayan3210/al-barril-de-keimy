@@ -7,6 +7,13 @@ Sacado de las interacciones del prototipo. Cada fila es «toque → pantalla des
 Mesas → 02 · Comandas → 13 · Ventas → 09 · Inventario → 10 · Ajustes → 12.
 El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 
+## Sesión (desde la fase 1)
+
+- Sin sesión, cualquier pantalla lleva a **01 Ingreso** (salvo 01b y la hoja del sistema visual).
+- Con sesión, 01 y 01b llevan a **02 Mesas**: al volver a abrir la app sigue el mismo usuario.
+- El mesero que intente abrir una pantalla del dueño vuelve a **02 Mesas**.
+- El avatar de 02 Mesas y la cuenta de 12 Ajustes abren la hoja de sesión con «Cerrar sesión» → **01 Ingreso**.
+
 ## 1 · Acceso y mesas
 
 | Pantalla | Toque | Destino |
@@ -58,8 +65,12 @@ El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 | 10 Inventario | Entrada de mercancía | 17 Entrada de mercancía |
 | 11 Menú y precios | Atrás | 12 Ajustes |
 | 12 Ajustes | Menú y precios | 11 Menú y precios |
+| 12 Ajustes | Usuarios y PIN | Usuarios y PIN (sin diseño en el Figma) |
+| 12 Ajustes | Mesas | Hoja «Mesas» (sin diseño en el Figma) |
+| 12 Ajustes | Datos del negocio | Datos del negocio (sin diseño en el Figma) |
+| 12 Ajustes | Cuenta del dueño | Hoja de sesión |
 | 16 Cerrar caja | Atrás | 09 Ventas |
 | 16 Cerrar caja | Cerrar turno | 16b Imprimir cierre |
 | 16b Imprimir cierre | Atrás | 16 Cerrar caja |
-| 16b Imprimir cierre | Imprimir cierre · Solo pantalla | 01 Ingreso |
+| 16b Imprimir cierre | Imprimir cierre · Solo pantalla | Cierra la sesión → 01 Ingreso |
 | 17 Entrada de mercancía | Atrás · Guardar entrada | 10 Inventario |

@@ -16,8 +16,17 @@ No hay servidor ni PC. La app corre sola en un Android:
 ```
 
 - La base SQLite es la **única fuente de verdad**. Drive solo guarda copias del archivo (al cerrar caja y con «Respaldar ahora»).
-- Las pantallas nunca leen la base directo. Hoy toman los datos de muestra del Figma de `lib/datos/muestra.dart`; en la fase 1 se cambian por **repositorios** sobre drift y ese archivo se borra. Si algún día hacen falta dos celulares, se cambia el repositorio por Firestore sin tocar las pantallas.
+- Las pantallas leen y guardan por **repositorios** (`lib/datos/repos/`), que reciben `Servicios` desde el contexto (`context.servicios`). Las consultas «en vivo» de drift (`watch`) redibujan la pantalla cuando cambia la base. Las pantallas que aún no se conectan siguen con los datos de muestra del Figma (`lib/datos/muestra.dart`), que se borran cuando la última fase las conecte. Si algún día hacen falta dos celulares, se cambian los repositorios por Firestore sin tocar las pantallas.
 - Cada ítem de una orden guarda el **precio del momento**, así un cambio de precio no altera reportes pasados.
+- Ventas, pagos, anulaciones y movimientos de inventario **solo se agregan**: no se editan ni se borran; los totales se calculan a partir de ellos.
+- La hora sale de `Reloj` (`servicios.reloj`), nunca de `DateTime.now()` en una pantalla: las pruebas usan un reloj fijo para que las capturas no cambien.
+
+### Base local
+
+- Esquema en `lib/datos/base/tablas.dart` (usuarios, ajustes, categorías, productos, insumos, recetas, entradas, movimientos, turnos, órdenes, ítems, anulaciones, comandas y pagos). El esquema completo nació en la fase 1 para que las fases siguientes no necesiten migraciones antes de la v1.0.0.
+- Una base nueva se carga con `Semilla`: el catálogo de 25 productos del plan, los insumos del Figma y las recetas conocidas.
+- Tras cambiar `tablas.dart` se regenera el código: `dart run build_runner build`.
+- Pruebas: `BaseDatos.memoria()` abre una base en memoria; `test/ayudas/demo.dart` carga los datos del Figma (usuarios, órdenes, turno) para que las capturas sigan iguales.
 
 ## Carpetas
 
@@ -25,16 +34,22 @@ No hay servidor ni PC. La app corre sola en un Android:
 lib/
   main.dart                 arranque, orientación vertical, barra de estado
   app/
-    app.dart                MaterialApp, tema, sesión
-    rutas.dart              todas las rutas (go_router), numeradas como el Figma
-    sesion.dart             rol activo: dueño (Google) o mesero (PIN)
+    app.dart                MaterialApp, tema, servicios y sesión
+    rutas.dart              todas las rutas (go_router) y la guardia de sesión
+    servicios.dart          base, repositorios, reloj y servicios del celular
+    sesion.dart             quién entró: dueño (Google o PIN) o mesero (PIN)
+    reloj.dart              hora del celular (fija en las pruebas)
   core/
     tema/                   colores, tipografía y tema (tokens del Figma)
     formato/                pesos colombianos ($54.000) y horas (6:02 p. m.)
     widgets/                componentes compartidos: ícono, logo, botones,
                             contador, campos, hojas, encabezados, ticket,
                             vista de impresión, nav
-  datos/                    modelos y datos de muestra (→ repositorios drift en fase 1)
+  datos/
+    base/                   tablas drift, base y carga inicial
+    repos/                  repositorios (ajustes, usuarios, …)
+    muestra.dart            datos del Figma para las pantallas aún sin conectar
+  servicios/                Google (ingreso y token de Drive)
   pantallas/
     sistema_visual/         sección 0 (hoja de referencia)
     acceso_y_mesas/         sección 1
@@ -45,8 +60,11 @@ assets/
   fonts/                    Bebas Neue, Poppins, Space Mono (OFL)
   icons/                    íconos SVG exportados del Figma
   logo/                     logo a color y logo 1 bit para tickets
+config/
+  google.ejemplo.json       plantilla del ID de cliente de Google (ver docs/05)
 test/
-  ayudas/                   fuentes reales y teléfono 390 × 844 para capturas
+  ayudas/                   fuentes, teléfono 390 × 844, base demo y Google falso
+  datos/                    pruebas de la base y los repositorios
   capturas/                 PNG de cada pantalla (comparar contra el Figma)
 ```
 
