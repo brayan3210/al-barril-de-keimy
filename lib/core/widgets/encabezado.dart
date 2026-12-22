@@ -145,11 +145,20 @@ class ChipAviso extends StatelessWidget {
 
 /// Aviso del respaldo en Drive («Respaldado» en verde).
 class ChipRespaldo extends StatelessWidget {
-  const ChipRespaldo({super.key});
+  const ChipRespaldo({super.key, this.respaldado = true});
+
+  /// Verde si hay un respaldo reciente; dorado si no.
+  final bool respaldado;
 
   @override
-  Widget build(BuildContext context) =>
-      const ChipAviso(icono: Icono.cloud, texto: 'Respaldado');
+  Widget build(BuildContext context) => respaldado
+      ? const ChipAviso(icono: Icono.cloud, texto: 'Respaldado')
+      : const ChipAviso(
+          icono: Icono.cloud,
+          texto: 'Sin respaldo',
+          color: Colores.dorado,
+          fondo: Colores.dorado12,
+        );
 }
 
 /// Círculo de 40 px con el ícono de usuario.

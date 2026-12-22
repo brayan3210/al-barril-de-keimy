@@ -16,6 +16,7 @@ import '../../core/widgets/icono.dart';
 import '../../core/widgets/latido.dart';
 import '../../core/widgets/nav_inferior.dart';
 import '../../datos/modelos.dart';
+import '../../datos/repos/repo_ajustes.dart';
 import '../../datos/repos/repo_ordenes.dart';
 import 'hoja_nueva_orden.dart';
 import 'hoja_sesion.dart';
@@ -70,7 +71,7 @@ class _Contenido extends StatelessWidget {
                 : 'Turno abierto · ${horaCorta(plano.apertura!)}',
             titulo: 'MESAS',
             derecha: [
-              const ChipRespaldo(),
+              const _ChipRespaldoVivo(),
               AvatarUsuario(alTocar: () => abrirHojaSesion(context)),
             ],
           ),
@@ -466,6 +467,26 @@ class _BotonNuevaOrden extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// «Respaldado» si hubo un respaldo en las últimas 36 horas.
+class _ChipRespaldoVivo extends StatelessWidget {
+  const _ChipRespaldoVivo();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.servicios;
+    return StreamBuilder<String>(
+      stream: s.ajustes.verTexto(Clave.ultimoRespaldo),
+      builder: (context, foto) {
+        final ultimo = DateTime.tryParse(foto.data ?? '');
+        final reciente =
+            ultimo != null &&
+            s.reloj.ahora().difference(ultimo) < const Duration(hours: 36);
+        return ChipRespaldo(respaldado: reciente);
+      },
     );
   }
 }

@@ -69,6 +69,8 @@ class _PaginaVentasState extends State<PaginaVentas> {
   DateTimeRange? _rango;
   late Stream<_Datos> _datos = _vigilar();
 
+  /// La carga en vivo usa los servicios ya tomados (no el `context`, que
+  /// puede ya no existir cuando llega un cambio).
   Stream<_Datos> _vigilar() {
     final s = context.servicios;
     return vigilarBase(s.db, [
@@ -76,11 +78,10 @@ class _PaginaVentasState extends State<PaginaVentas> {
       s.db.ordenes,
       s.db.turnos,
       s.db.ordenItems,
-    ], _cargar);
+    ], () => _cargar(s));
   }
 
-  Future<_Datos> _cargar() async {
-    final s = context.servicios;
+  Future<_Datos> _cargar(Servicios s) async {
     final turnos = s.turnos;
     final ahora = s.reloj.ahora();
     final abierto = await s.ordenes.turnoAbierto();

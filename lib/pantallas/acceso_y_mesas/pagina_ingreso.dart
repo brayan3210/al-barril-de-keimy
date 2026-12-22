@@ -2,11 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app.dart';
 import '../../app/rutas.dart';
 import '../../app/servicios.dart';
 import '../../app/sesion.dart';
+import '../../core/formato/tiempo.dart';
+import '../../core/widgets/hoja_inferior.dart';
 import '../../datos/repos/repo_usuarios.dart';
 import '../../servicios/cuenta_google.dart';
+import '../../servicios/respaldo/respaldos.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
@@ -78,10 +82,13 @@ class _ContenidoState extends State<_Contenido> {
       } else {
         perfil = await s.google.entrar();
       }
+      final nuevo = await s.usuarios.duenio() == null;
       final u = await s.usuarios.entrarConGoogle(
         correo: perfil.correo,
         nombre: perfil.nombre,
       );
+      // Celular nuevo: si esta cuenta tiene respaldos, se ofrece traerlos.
+      if (nuevo && mounted && await _ofrecerRestaurar()) return;
       await sesion.entrar(s, u);
     } on ErrorGoogle catch (e) {
       if (!e.cancelado) _avisar(mensajes, e.mensaje);
@@ -94,6 +101,50 @@ class _ContenidoState extends State<_Contenido> {
       );
     } finally {
       if (mounted) setState(() => _entrando = false);
+    }
+  }
+
+  /// Devuelve `true` si restauró (la app se vuelve a abrir con esa base).
+  Future<bool> _ofrecerRestaurar() async {
+    final s = context.servicios;
+    final List<InfoRespaldo> lista;
+    try {
+      lista = await s.respaldos.listar(pedir: true);
+    } on ErrorRespaldo {
+      return false;
+    }
+    if (lista.isEmpty || !mounted) return false;
+    final r = lista.first;
+    final si = await mostrarHoja<bool>(
+      context,
+      (hoja) => CuerpoHoja(
+        titulo: 'HAY UN RESPALDO',
+        hijos: [
+          Text(
+            'Esta cuenta tiene un respaldo del ${diaMes(r.fecha)} a las '
+            '${horaCorta(r.fecha)}. ¿Traer esos datos a este celular?',
+            style: Tipo.poppins(13, color: Colores.texto2),
+          ),
+          BotonPrimario(
+            texto: 'Restaurar respaldo',
+            alTocar: () => Navigator.of(hoja).pop(true),
+          ),
+          BotonContorno(
+            texto: 'Empezar de cero',
+            alTocar: () => Navigator.of(hoja).pop(false),
+          ),
+        ],
+      ),
+    );
+    if (si != true || !mounted) return false;
+    try {
+      final bytes = await s.respaldos.bajar(r);
+      if (!mounted) return false;
+      await AppKeimy.restaurar(context, bytes);
+      return true;
+    } on ErrorRespaldo catch (e) {
+      if (mounted) _avisar(ScaffoldMessenger.of(context), e.mensaje);
+      return false;
     }
   }
 
