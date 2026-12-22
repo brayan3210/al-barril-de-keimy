@@ -55,7 +55,11 @@ class _Contenido extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 52),
-          const Logo(ancho: 320),
+          // En el Figma el logo está en x 39, 4 px a la derecha del centro.
+          const Padding(
+            padding: EdgeInsets.only(left: 8),
+            child: Logo(ancho: 320),
+          ),
           const SizedBox(height: 5.43),
           Text('PUNTO DE VENTA', style: Tipo.bebas(40, tracking: 0.03)),
           const SizedBox(height: 12),
