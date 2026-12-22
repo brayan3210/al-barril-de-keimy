@@ -104,6 +104,117 @@ abstract final class Tickets {
     return l;
   }
 
+  /// Recibo del cliente: encabezado del negocio, productos con valor,
+  /// total, cómo pagó y el cambio. Lleva la leyenda de comprobante interno
+  /// (no es factura electrónica).
+  static List<LineaTicket> recibo({
+    required List<String> encabezado,
+    required String nit,
+    required List<String> pie,
+    required Orden orden,
+    required DateTime hora,
+  }) {
+    final o = orden;
+    final quien = switch (o.tipo) {
+      TipoOrden.mesa => 'Mesa ${o.mesa}',
+      TipoOrden.paraLlevar => 'Para llevar',
+      TipoOrden.domicilio => 'Domicilio',
+    };
+    final l = <LineaTicket>[
+      for (final r in encabezado) LineaTicket(T.centrar(T.sinTildes(r))),
+      if (nit.trim().isNotEmpty)
+        LineaTicket(T.centrar('NIT ${T.sinTildes(nit.trim())}')),
+      const LineaTicket(_igual),
+      LineaTicket(
+        T.fila('RECIBO ${o.codigo}', T.fecha(hora)),
+        EstiloTicket.negrita,
+      ),
+      LineaTicket(T.fila('$quien - ${T.sinTildes(o.mesero)}', T.hora(hora))),
+      if (o.tipo != TipoOrden.mesa && o.cliente != null)
+        LineaTicket('Cliente: ${T.sinTildes(o.cliente!)}'),
+      const LineaTicket(_guion),
+      LineaTicket(T.fila('CANT  DESCRIPCION', 'VALOR'), EstiloTicket.negrita),
+    ];
+    for (final x in o.lineas) {
+      final valor = T.valor(x.total);
+      final cant = '${x.cantidad}'.padRight(6);
+      final libre = T.ancho - cant.length - 1 - valor.length;
+      l.add(
+        LineaTicket(
+          T.fila('$cant${T.acortar(T.sinTildes(x.nombre), libre)}', valor),
+        ),
+      );
+    }
+    l
+      ..add(const LineaTicket(_guion))
+      ..add(LineaTicket(T.fila('Subtotal', T.valor(o.subtotal))));
+    if (o.valorDomicilio > 0) {
+      l.add(LineaTicket(T.fila('Domicilio', T.valor(o.valorDomicilio))));
+    }
+    if (o.propina > 0) {
+      l.add(LineaTicket(T.fila('Propina', T.valor(o.propina))));
+    }
+    l
+      ..add(
+        LineaTicket(
+          T.fila('TOTAL', '\$${T.valor(o.total)}', T.anchoGrande),
+          EstiloTicket.grande,
+        ),
+      )
+      ..add(const LineaTicket(_guion));
+    for (final p in o.pagos) {
+      switch (p.metodo) {
+        case MetodoPago.efectivo:
+          l.add(
+            LineaTicket(T.fila('Efectivo', T.valor(p.recibido ?? p.monto))),
+          );
+          l.add(
+            LineaTicket(
+              T.fila('Cambio', T.valor(p.cambio ?? 0)),
+              EstiloTicket.negrita,
+            ),
+          );
+        case MetodoPago.nequi || MetodoPago.qr:
+          final medio = p.metodo == MetodoPago.nequi ? 'Nequi' : 'QR';
+          l.add(LineaTicket(T.fila(medio, T.valor(p.monto))));
+          if (p.referencia != null) {
+            l.add(LineaTicket(T.fila('  Ref.', T.sinTildes(p.referencia!))));
+          }
+      }
+    }
+    if (o.restante > 0) {
+      l.add(
+        LineaTicket(
+          T.fila('POR PAGAR', T.valor(o.restante)),
+          EstiloTicket.negrita,
+        ),
+      );
+    }
+    l.add(const LineaTicket(_igual));
+    for (final (i, r) in pie.indexed) {
+      l.add(
+        LineaTicket(
+          T.centrar(T.sinTildes(r)),
+          i == 0 ? EstiloTicket.negrita : EstiloTicket.normal,
+        ),
+      );
+    }
+    l
+      ..add(const LineaTicket.vacia())
+      ..add(LineaTicket(T.centrar('Comprobante interno de venta.')))
+      ..add(LineaTicket(T.centrar('No es factura electronica.')));
+    return l;
+  }
+
+  /// Renglones del encabezado del recibo con el teléfono puesto (los que
+  /// lo piden no salen si no hay teléfono).
+  static List<String> encabezadoRecibo(String plantilla, String telefono) => [
+    for (final r in plantilla.split('\n'))
+      if (r.trim().isNotEmpty &&
+          (!r.contains('{telefono}') || telefono.trim().isNotEmpty))
+        r.trim().replaceAll('{telefono}', telefono.trim()),
+  ];
+
   /// Ticket de prueba de la impresora.
   static List<LineaTicket> prueba({
     required String negocio,
