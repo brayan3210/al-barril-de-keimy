@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:al_barril_keimy/app/reloj.dart';
 import 'package:al_barril_keimy/app/servicios.dart';
 import 'package:al_barril_keimy/datos/base/base_datos.dart';
@@ -6,6 +8,7 @@ import 'package:al_barril_keimy/servicios/impresion/impresora.dart';
 import 'package:al_barril_keimy/servicios/impresion/tickets.dart';
 import 'package:drift/drift.dart';
 
+import 'almacen_falso.dart';
 import 'google_falso.dart';
 import 'impresora_falsa.dart';
 
@@ -42,7 +45,10 @@ Future<Servicios> serviciosDemo({
     impresora: ImpresoraFalsa(),
     // En las pruebas el logo no se dibuja (necesita la GPU).
     logo: () async => null,
+    almacenElegido: AlmacenFalso(),
+    carpetaTemporal: () async => Directory.systemTemp,
   );
+  (s.almacen as AlmacenFalso).ahora = s.reloj.ahora;
   await cargarDemo(s, escena: escena);
   await s.iniciar();
   // Una prueba que salió bien: la impresora queda «Conectada».
@@ -54,6 +60,7 @@ Future<Servicios> serviciosDemo({
 }
 
 RelojFijo relojDe(Servicios s) => s.reloj as RelojFijo;
+AlmacenFalso almacenDe(Servicios s) => s.almacen as AlmacenFalso;
 ImpresoraFalsa impresoraDe(Servicios s) => s.impresora as ImpresoraFalsa;
 
 /// Carga en la base los datos que muestra el Figma.
@@ -75,6 +82,12 @@ Future<void> cargarDemo(Servicios s, {Escena escena = Escena.servicio}) async {
   }
   await s.ajustes.poner(Clave.telefono, '300 000 0000');
   await s.ajustes.poner(Clave.numeroNequi, '300 000 0000');
+  // «Último: hoy 7:02 p. m. · 1,2 MB» (12 · Ajustes del Figma).
+  await s.ajustes.poner(
+    Clave.ultimoRespaldo,
+    DateTime(2026, 12, 19, 19, 2).toIso8601String(),
+  );
+  await s.ajustes.poner(Clave.tamanoRespaldo, 1258291);
   await s.impresion.elegir(
     const DispositivoBt(nombre: 'PT-210', direccion: '66:22:B1:00:00:01'),
   );
