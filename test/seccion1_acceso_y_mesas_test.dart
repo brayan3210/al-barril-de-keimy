@@ -87,6 +87,7 @@ void main() {
     testWidgets('cerrar sesión vuelve a Ingreso', (tester) async {
       usarTelefonoFigma(tester);
       await tester.pumpWidget(await appEn(Rutas.mesas, como: 'Andrés'));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Usuario'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cerrar sesión'));
@@ -99,6 +100,7 @@ void main() {
     ) async {
       usarTelefonoFigma(tester);
       await tester.pumpWidget(await appEn(Rutas.mesas));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Mesa 1, libre')));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaTomarPedido), findsOneWidget);
@@ -115,7 +117,11 @@ void main() {
     ) async {
       usarTelefonoFigma(tester);
       await tester.pumpWidget(await appEn(Rutas.mesas));
+      await tester.pumpAndSettle();
+      // Hay un domicilio abierto: primero sale la lista, luego «Nuevo».
       await tester.tap(find.text('Domicilio'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nuevo domicilio'));
       await tester.pumpAndSettle();
       expect(find.text('NUEVA ORDEN'), findsOneWidget);
       expect(find.text('Dirección'), findsOneWidget);
@@ -156,6 +162,7 @@ void main() {
     testWidgets('02 mesas', (tester) async {
       usarTelefonoFigma(tester);
       await tester.pumpWidget(await appEn(Rutas.mesas));
+      await tester.pumpAndSettle();
       await esperarSvg(tester);
       await expectLater(
         find.byType(MaterialApp),
@@ -166,11 +173,13 @@ void main() {
     testWidgets('02b nueva orden', (tester) async {
       usarTelefonoFigma(tester);
       await tester.pumpWidget(await appEn(Rutas.mesas));
+      await tester.pumpAndSettle();
       final contexto = tester.element(find.byType(PaginaMesas));
       mostrarHoja<bool>(
         contexto,
         (_) => const HojaNuevaOrden(
           tipoInicial: TipoOrden.domicilio,
+          valorDomicilio: 3000,
           cliente: 'Carlos Rodríguez',
           telefono: '312 456 7890',
           direccion: 'Cra 10 # 15-22, barrio Centro',

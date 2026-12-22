@@ -20,6 +20,7 @@ Future<void> main() async {
     ),
   );
   final servicios = Servicios(db: await BaseDatos.abrir());
+  await servicios.iniciar();
   final sesion = await Sesion.cargar(servicios);
   runApp(AppKeimy(servicios: servicios, sesion: sesion));
 }

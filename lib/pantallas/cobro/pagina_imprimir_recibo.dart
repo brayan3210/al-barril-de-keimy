@@ -25,9 +25,12 @@ class PaginaImprimirRecibo extends StatelessWidget {
           'Mesa ${orden.mesa} · orden ${orden.codigo} · ${cop(orden.total)}',
       siNoHayAnterior: Rutas.pagoRegistrado,
       impresora: Muestra.impresora,
+      detalleImpresora: 'Conectada',
+      impresoraLista: true,
       ticket: const TicketTermico(lineas: Muestra.ticketRecibo, logo: true),
       textoImprimir: 'Imprimir recibo',
-      alImprimir: () => context.go(Rutas.mesas),
+      // El recibo real se imprime en la fase 3.
+      alImprimir: (_) async => context.go(Rutas.mesas),
       secundaria: (
         // El Figma usa el ojo también aquí.
         texto: 'Enviar por WhatsApp',

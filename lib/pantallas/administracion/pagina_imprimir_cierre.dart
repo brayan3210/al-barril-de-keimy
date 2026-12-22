@@ -24,9 +24,12 @@ class PaginaImprimirCierre extends StatelessWidget {
           'Turno ${Muestra.diaTurnoCorto} · respaldo a Drive al imprimir',
       siNoHayAnterior: Rutas.cierreCaja,
       impresora: Muestra.impresora,
+      detalleImpresora: 'Conectada',
+      impresoraLista: true,
       ticket: const TicketTermico(lineas: Muestra.ticketCierre),
       textoImprimir: 'Imprimir y respaldar',
-      alImprimir: () => _terminar(context),
+      // El cierre real se imprime en la fase 4.
+      alImprimir: (_) => _terminar(context),
       secundaria: (
         texto: 'Solo respaldar (sin imprimir)',
         icono: Icono.eye,

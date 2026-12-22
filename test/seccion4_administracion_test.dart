@@ -91,11 +91,13 @@ void main() {
       await tester.tap(find.text('Menú y precios'));
       await tester.pumpAndSettle();
       expect(find.byType(PaginaMenu), findsOneWidget);
+      await tester.tap(find.text('Cervezas'));
+      await tester.pumpAndSettle();
       expect(find.text('Agotado · oculto en ventas'), findsOneWidget);
 
       // Volver a poner la Heineken a la venta.
       await tester.tap(find.bySemanticsLabel('Disponible: Heineken'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Agotado · oculto en ventas'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Atrás'));
@@ -141,6 +143,12 @@ void main() {
       testWidgets(archivo.replaceAll('_', ' '), (tester) async {
         usarTelefonoFigma(tester);
         await tester.pumpWidget(await appEn(ruta));
+        await tester.pumpAndSettle();
+        // El Figma de 11 muestra la categoría Cervezas.
+        if (ruta == Rutas.menu) {
+          await tester.tap(find.text('Cervezas'));
+          await tester.pumpAndSettle();
+        }
         await capturar(tester, archivo);
       });
     }

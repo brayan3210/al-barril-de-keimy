@@ -2,6 +2,11 @@
     <!-- Google (ingreso del dueño) y Drive (respaldos). -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- Impresora térmica por Bluetooth (solo equipos ya emparejados). -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+
     <application
         android:label="Al Barril de Keimy"
         android:name="${applicationName}"

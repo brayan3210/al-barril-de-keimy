@@ -11,11 +11,12 @@ import 'ticket_termico.dart';
 /// Botón de abajo de [VistaImpresion] (con borde).
 typedef AccionSecundaria = ({String texto, Icono icono, VoidCallback alTocar});
 
-/// Pantalla de vista previa e impresión de un ticket (14 comanda, 15 recibo):
-/// impresora conectada, ticket a 70 %, copias, corte automático y acciones.
-///
-/// La impresión por Bluetooth llega en la fase 2; hoy los botones solo
-/// siguen la navegación del prototipo.
+/// Copias y corte elegidos en la vista previa.
+typedef OpcionesImpresion = ({int copias, bool corte});
+
+/// Pantalla de vista previa e impresión de un ticket (14 comanda, 15 recibo,
+/// 16b cierre): impresora, ticket a 70 %, copias, corte automático y
+/// acciones.
 class VistaImpresion extends StatefulWidget {
   const VistaImpresion({
     super.key,
@@ -23,30 +24,54 @@ class VistaImpresion extends StatefulWidget {
     required this.subtitulo,
     required this.siNoHayAnterior,
     required this.impresora,
+    required this.detalleImpresora,
+    required this.impresoraLista,
     required this.ticket,
     required this.textoImprimir,
     required this.alImprimir,
     required this.secundaria,
+    this.alCambiarImpresora,
+    this.copias = 1,
+    this.corte = true,
   });
 
   final String titulo;
   final String subtitulo;
   final String siNoHayAnterior;
 
-  /// Modelo de la impresora («PT-210»).
+  /// Modelo de la impresora («PT-210») y su estado («Conectada»).
   final String impresora;
+  final String detalleImpresora;
+
+  /// Verde si la última impresión salió bien; si no, en rojo.
+  final bool impresoraLista;
   final TicketTermico ticket;
   final String textoImprimir;
-  final VoidCallback alImprimir;
+
+  /// Mientras imprime, el botón se ve ocupado.
+  final Future<void> Function(OpcionesImpresion) alImprimir;
   final AccionSecundaria secundaria;
+  final VoidCallback? alCambiarImpresora;
+  final int copias;
+  final bool corte;
 
   @override
   State<VistaImpresion> createState() => _VistaImpresionState();
 }
 
 class _VistaImpresionState extends State<VistaImpresion> {
-  var _copias = 1;
-  var _corte = true;
+  late var _copias = widget.copias;
+  late var _corte = widget.corte;
+  var _imprimiendo = false;
+
+  Future<void> _imprimir() async {
+    setState(() => _imprimiendo = true);
+    try {
+      await widget.alImprimir((copias: _copias, corte: _corte));
+    } finally {
+      if (mounted) setState(() => _imprimiendo = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +87,12 @@ class _VistaImpresionState extends State<VistaImpresion> {
                 siNoHayAnterior: widget.siNoHayAnterior,
               ),
               const SizedBox(height: 10),
-              _Impresora(modelo: widget.impresora),
+              _Impresora(
+                modelo: widget.impresora,
+                detalle: widget.detalleImpresora,
+                lista: widget.impresoraLista,
+                alCambiar: widget.alCambiarImpresora,
+              ),
               const SizedBox(height: 12),
               Expanded(child: _Bandeja(ticket: widget.ticket)),
               const SizedBox(height: 12),
@@ -98,12 +128,12 @@ class _VistaImpresionState extends State<VistaImpresion> {
               ),
               const SizedBox(height: 36),
               BotonPrimario(
-                texto: widget.textoImprimir,
+                texto: _imprimiendo ? 'Imprimiendo…' : widget.textoImprimir,
                 icono: Icono.printer,
                 tamanoIcono: 20,
                 separacion: 10,
                 alto: 54,
-                alTocar: widget.alImprimir,
+                alTocar: _imprimiendo ? null : _imprimir,
               ),
               const SizedBox(height: 8),
               BotonContorno(
@@ -114,7 +144,7 @@ class _VistaImpresionState extends State<VistaImpresion> {
                 tamanoTexto: 13,
                 tamanoIcono: 18,
                 separacion: 8,
-                alTocar: widget.secundaria.alTocar,
+                alTocar: _imprimiendo ? null : widget.secundaria.alTocar,
               ),
             ],
           ),
@@ -125,9 +155,17 @@ class _VistaImpresionState extends State<VistaImpresion> {
 }
 
 class _Impresora extends StatelessWidget {
-  const _Impresora({required this.modelo});
+  const _Impresora({
+    required this.modelo,
+    required this.detalle,
+    required this.lista,
+    this.alCambiar,
+  });
 
   final String modelo;
+  final String detalle;
+  final bool lista;
+  final VoidCallback? alCambiar;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +178,11 @@ class _Impresora extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const IconoSvg(Icono.bt, tamano: 18, color: Colores.pagado),
+          IconoSvg(
+            Icono.bt,
+            tamano: 18,
+            color: lista ? Colores.pagado : Colores.alerta,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -152,16 +194,36 @@ class _Impresora extends StatelessWidget {
                   style: Tipo.poppins(13, peso: Peso.semibold),
                 ),
                 Text(
-                  'Conectada · papel OK',
-                  style: Tipo.poppins(11, color: Colores.pagado),
+                  detalle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Tipo.poppins(
+                    11,
+                    color: lista ? Colores.pagado : Colores.alerta,
+                  ),
                 ),
               ],
             ),
           ),
-          // Elegir otra impresora llega con la conexión Bluetooth (fase 2).
-          Text(
-            'Cambiar',
-            style: Tipo.poppins(12, peso: Peso.semibold, color: Colores.fuego),
+          Semantics(
+            button: true,
+            label: 'Cambiar impresora',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: alCambiar,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Cambiar',
+                  style: Tipo.poppins(
+                    12,
+                    peso: Peso.semibold,
+                    color: Colores.fuego,
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

@@ -15,6 +15,8 @@ import '../../core/widgets/nav_inferior.dart';
 import '../../datos/base/base_datos.dart';
 import '../../datos/muestra.dart';
 import '../acceso_y_mesas/hoja_sesion.dart';
+import '../../servicios/impresion/impresora.dart';
+import 'hoja_impresora.dart';
 import 'pagina_negocio.dart';
 
 /// 12 · Ajustes y respaldo.
@@ -41,6 +43,7 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
   }
 
   Widget _pantalla(_Resumen r) {
+    final s = context.servicios;
     return MarcoConNav(
       pestana: Pestana.ajustes,
       cuerpo: ListView(
@@ -75,13 +78,19 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
                       '${r.productos} productos · recetas · disponibilidad',
                   alTocar: () => context.push(Rutas.menu),
                 ),
-                _Opcion(
-                  icono: Icono.printer,
-                  color: Colores.fuego,
-                  fondo: Colores.fuego14,
-                  titulo: 'Impresora térmica',
-                  detalle: '${Muestra.impresora} 58 mm · Bluetooth · conectada',
-                  derecha: const _BotonProbar(),
+                ListenableBuilder(
+                  listenable: s.impresion,
+                  builder: (context, _) => _Opcion(
+                    icono: Icono.printer,
+                    color: Colores.fuego,
+                    fondo: Colores.fuego14,
+                    titulo: 'Impresora térmica',
+                    detalle: _detalleImpresora(s.impresion),
+                    alTocar: () => elegirImpresora(context),
+                    derecha: s.impresion.estado == EstadoImpresora.sinElegir
+                        ? null
+                        : _BotonProbar(alTocar: () => probarImpresora(context)),
+                  ),
                 ),
                 const _Opcion(
                   icono: Icono.qr,
@@ -412,20 +421,21 @@ class _Opcion extends StatelessWidget {
         ],
       ),
     );
-    if (derecha != null) return fila;
+    if (derecha != null && alTocar == null) return fila;
     // Las opciones sin pantalla en el Figma quedan sin acción por ahora.
     return Pulsable(alTocar: alTocar, radio: 12, etiqueta: titulo, child: fila);
   }
 }
 
 class _BotonProbar extends StatelessWidget {
-  const _BotonProbar();
+  const _BotonProbar({required this.alTocar});
+
+  final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
     return Pulsable(
-      // Imprimir una prueba llega en la fase 2.
-      alTocar: null,
+      alTocar: alTocar,
       color: Colores.superficie2,
       radio: 8,
       etiqueta: 'Probar impresora',
@@ -436,3 +446,11 @@ class _BotonProbar extends StatelessWidget {
     );
   }
 }
+
+/// `PT-210 58 mm · Bluetooth · conectada`.
+String _detalleImpresora(ServicioImpresion i) => switch (i.estado) {
+  EstadoImpresora.sinElegir => 'Sin elegir · toca para buscar la térmica',
+  EstadoImpresora.elegida => '${i.nombre} 58 mm · Bluetooth · sin probar',
+  EstadoImpresora.conectada => '${i.nombre} 58 mm · Bluetooth · conectada',
+  EstadoImpresora.falla => '${i.nombre} 58 mm · Bluetooth · sin conexión',
+};

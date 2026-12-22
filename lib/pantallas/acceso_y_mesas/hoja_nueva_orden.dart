@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../core/formato/dinero.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
@@ -11,32 +12,52 @@ import '../../core/widgets/formulario.dart';
 import '../../core/widgets/hoja_inferior.dart';
 import '../../core/widgets/icono.dart';
 import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
+import '../../datos/repos/repo_ajustes.dart';
+import '../../datos/repos/repo_ordenes.dart';
 
-/// Abre la hoja 02b sobre Mesas con el tipo de orden ya elegido.
-Future<void> abrirNuevaOrden(BuildContext context, TipoOrden tipo) async {
-  final crear = await mostrarHoja<bool>(
+/// Abre la hoja 02b sobre Mesas con el tipo de orden ya elegido. La orden
+/// se crea con el primer producto que se pida en 03.
+Future<void> abrirNuevaOrden(
+  BuildContext context,
+  TipoOrden tipo, {
+  required Plano plano,
+}) async {
+  final valor = await context.servicios.ajustes.entero(Clave.valorDomicilio);
+  if (!context.mounted) return;
+  final borrador = await mostrarHoja<BorradorOrden>(
     context,
-    (_) => HojaNuevaOrden(tipoInicial: tipo),
+    (_) => HojaNuevaOrden(
+      tipoInicial: tipo,
+      valorDomicilio: valor,
+      mesasLibres: [
+        for (final m in plano.mesas)
+          if (m.estado == EstadoMesa.libre) m.numero,
+      ],
+    ),
   );
-  if (crear == true && context.mounted) {
-    await context.push(Rutas.tomarPedido);
+  if (borrador != null && context.mounted) {
+    await context.push(Rutas.tomarPedido, extra: borrador);
   }
 }
 
 /// 02b · Nueva orden (tipo y cliente).
 ///
-/// Dirección y valor del domicilio solo aplican a domicilios.
+/// Dirección y valor del domicilio solo aplican a domicilios. Con el tipo
+/// Mesa se elige una de las mesas libres (el Figma no lo dibuja).
 class HojaNuevaOrden extends StatefulWidget {
   const HojaNuevaOrden({
     super.key,
     required this.tipoInicial,
+    this.valorDomicilio = 0,
+    this.mesasLibres = const [],
     this.cliente = '',
     this.telefono = '',
     this.direccion = '',
   });
 
   final TipoOrden tipoInicial;
+  final int valorDomicilio;
+  final List<int> mesasLibres;
 
   /// Valores iniciales (las capturas usan los del Figma).
   final String cliente;
@@ -52,7 +73,10 @@ class _HojaNuevaOrdenState extends State<HojaNuevaOrden> {
   late final _cliente = TextEditingController(text: widget.cliente);
   late final _telefono = TextEditingController(text: widget.telefono);
   late final _direccion = TextEditingController(text: widget.direccion);
-  final _domicilio = TextEditingController(text: miles(Muestra.valorDomicilio));
+  late final _domicilio = TextEditingController(
+    text: miles(widget.valorDomicilio),
+  );
+  late int? _mesa = widget.mesasLibres.firstOrNull;
 
   @override
   void dispose() {
@@ -75,6 +99,12 @@ class _HojaNuevaOrdenState extends State<HojaNuevaOrden> {
           etiqueta: (t) => t.etiqueta,
           alCambiar: (t) => setState(() => _tipo = t),
         ),
+        if (_tipo == TipoOrden.mesa)
+          _ElegirMesa(
+            libres: widget.mesasLibres,
+            elegida: _mesa,
+            alElegir: (m) => setState(() => _mesa = m),
+          ),
         CampoTexto(
           etiqueta: 'Nombre del cliente',
           icono: Icono.user,
@@ -100,7 +130,20 @@ class _HojaNuevaOrdenState extends State<HojaNuevaOrden> {
         ],
         BotonPrimario(
           texto: 'Crear orden y tomar pedido',
-          alTocar: () => Navigator.of(context).pop(true),
+          alTocar: _tipo == TipoOrden.mesa && _mesa == null
+              ? null
+              : () => Navigator.of(context).pop(
+                  BorradorOrden(
+                    tipo: _tipo,
+                    mesa: _tipo == TipoOrden.mesa ? _mesa : null,
+                    cliente: _cliente.text,
+                    telefono: _telefono.text,
+                    direccion: esDomicilio ? _direccion.text : null,
+                    valorDomicilio: esDomicilio
+                        ? leerPesos(_domicilio.text)
+                        : 0,
+                  ),
+                ),
         ),
       ],
     );
@@ -145,6 +188,63 @@ class _ValorDomicilio extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Mesas libres para la orden nueva (con el tipo Mesa).
+class _ElegirMesa extends StatelessWidget {
+  const _ElegirMesa({
+    required this.libres,
+    required this.elegida,
+    required this.alElegir,
+  });
+
+  final List<int> libres;
+  final int? elegida;
+  final ValueChanged<int> alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    if (libres.isEmpty) {
+      return Text(
+        'No hay mesas libres. Cobra una mesa o crea la orden para llevar.',
+        style: Tipo.poppins(12, color: Colores.alerta),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Mesa', style: Tipo.poppins(12, color: Colores.texto2)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final m in libres)
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: Pulsable(
+                  alTocar: () => alElegir(m),
+                  color: m == elegida ? Colores.fuego : Colores.superficie2,
+                  radio: 14,
+                  seleccionado: m == elegida,
+                  etiqueta: 'Mesa $m',
+                  child: Center(
+                    child: Text(
+                      '$m',
+                      style: Tipo.bebas(
+                        24,
+                        color: m == elegida ? Colores.tinta : Colores.texto,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );

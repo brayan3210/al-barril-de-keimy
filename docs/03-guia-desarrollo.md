@@ -49,7 +49,11 @@ lib/
     base/                   tablas drift, base y carga inicial
     repos/                  repositorios (ajustes, usuarios, …)
     muestra.dart            datos del Figma para las pantallas aún sin conectar
-  servicios/                Google (ingreso y token de Drive)
+  servicios/
+    cuenta_google.dart      ingreso del dueño y token de Drive
+    impresion/              ESC/POS, tickets (comanda, recibo, cierre) e impresora
+android/app/src/main/kotlin/…/
+  ImpresoraBluetooth.kt     conexión Bluetooth clásica con la térmica
   pantallas/
     sistema_visual/         sección 0 (hoja de referencia)
     acceso_y_mesas/         sección 1

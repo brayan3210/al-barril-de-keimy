@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/marco.dart';
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../core/formato/dinero.dart';
 import '../../core/formato/tiempo.dart';
 import '../../core/tema/colores.dart';
@@ -10,35 +11,63 @@ import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
 import '../../core/widgets/decoracion.dart';
 import '../../core/widgets/encabezado.dart';
+import '../../core/widgets/hoja_inferior.dart';
 import '../../core/widgets/icono.dart';
+import '../../core/widgets/latido.dart';
 import '../../core/widgets/nav_inferior.dart';
 import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
+import '../../datos/repos/repo_ordenes.dart';
 import 'hoja_nueva_orden.dart';
 import 'hoja_sesion.dart';
 
 /// 02 · Mesas (inicio).
 ///
-/// Mesa libre → tomar pedido. Mesa ocupada o por cobrar → revisar orden.
-/// Para llevar, Domicilio y «Nueva orden» abren la hoja 02b.
+/// Mesa libre → tomar pedido (la orden se crea con el primer producto).
+/// Mesa ocupada o por cobrar → revisar orden. Para llevar y Domicilio abren
+/// la hoja 02b; si ya hay órdenes abiertas de ese tipo, primero las lista.
 class PaginaMesas extends StatelessWidget {
   const PaginaMesas({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const mesas = Muestra.mesas;
+    return StreamBuilder<Plano>(
+      stream: context.servicios.ordenes.verPlano(),
+      builder: (context, foto) {
+        final plano = foto.data;
+        if (plano == null) {
+          return const MarcoConNav(
+            pestana: Pestana.mesas,
+            cuerpo: SizedBox.shrink(),
+          );
+        }
+        return Latido(hijo: (_) => _Contenido(plano: plano));
+      },
+    );
+  }
+}
+
+class _Contenido extends StatelessWidget {
+  const _Contenido({required this.plano});
+
+  final Plano plano;
+
+  @override
+  Widget build(BuildContext context) {
+    final mesas = plano.mesas;
     int contar(EstadoMesa e) => mesas.where((m) => m.estado == e).length;
 
     return MarcoConNav(
       pestana: Pestana.mesas,
       flotante: _BotonNuevaOrden(
-        alTocar: () => abrirNuevaOrden(context, TipoOrden.mesa),
+        alTocar: () => abrirNuevaOrden(context, TipoOrden.mesa, plano: plano),
       ),
       cuerpo: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 104),
         children: [
           Encabezado(
-            contexto: 'Turno abierto · ${horaCorta(Muestra.turnoAbierto)}',
+            contexto: plano.apertura == null
+                ? 'Sin turno abierto · nace con la primera orden'
+                : 'Turno abierto · ${horaCorta(plano.apertura!)}',
             titulo: 'MESAS',
             derecha: [
               const ChipRespaldo(),
@@ -82,11 +111,15 @@ class PaginaMesas extends StatelessWidget {
                       height: 118,
                       child: TarjetaMesa(
                         mesa: mesa,
-                        alTocar: () => context.push(
-                          mesa.estado == EstadoMesa.libre
-                              ? Rutas.tomarPedido
-                              : Rutas.revisarOrden,
-                        ),
+                        alTocar: () => mesa.ordenId == null
+                            ? context.push(
+                                Rutas.tomarPedido,
+                                extra: BorradorOrden(
+                                  tipo: TipoOrden.mesa,
+                                  mesa: mesa.numero,
+                                ),
+                              )
+                            : context.push(Rutas.ordenDe(mesa.ordenId!)),
                       ),
                     ),
                 ],
@@ -100,8 +133,16 @@ class PaginaMesas extends StatelessWidget {
                 child: _TarjetaSinMesa(
                   icono: Icono.bag,
                   titulo: 'Para llevar',
-                  detalle: '${Muestra.paraLlevarAbiertos} abiertos',
-                  alTocar: () => abrirNuevaOrden(context, TipoOrden.paraLlevar),
+                  detalle: switch (plano.paraLlevar.length) {
+                    0 => 'Ninguno abierto',
+                    1 => '1 abierto',
+                    final n => '$n abiertos',
+                  },
+                  alTocar: () => _abrirTipo(
+                    context,
+                    TipoOrden.paraLlevar,
+                    plano.paraLlevar,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -109,13 +150,105 @@ class PaginaMesas extends StatelessWidget {
                 child: _TarjetaSinMesa(
                   icono: Icono.bike,
                   titulo: 'Domicilio',
-                  detalle: '${Muestra.domiciliosEnCamino} en camino',
-                  alTocar: () => abrirNuevaOrden(context, TipoOrden.domicilio),
+                  detalle: switch (plano.domicilios.length) {
+                    0 => 'Ninguno en camino',
+                    final n => '$n en camino',
+                  },
+                  alTocar: () => _abrirTipo(
+                    context,
+                    TipoOrden.domicilio,
+                    plano.domicilios,
+                  ),
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// Sin órdenes abiertas va directo a 02b; si hay, las muestra con la
+  /// opción de crear otra.
+  void _abrirTipo(BuildContext context, TipoOrden tipo, List<Orden> abiertas) {
+    if (abiertas.isEmpty) {
+      abrirNuevaOrden(context, tipo, plano: plano);
+      return;
+    }
+    mostrarHoja<void>(
+      context,
+      (hoja) => CuerpoHoja(
+        titulo: tipo.etiqueta.toUpperCase(),
+        hijos: [
+          for (final o in abiertas)
+            _FilaOrdenAbierta(
+              orden: o,
+              alTocar: () {
+                Navigator.of(hoja).pop();
+                context.push(Rutas.ordenDe(o.id));
+              },
+            ),
+          BotonContorno(
+            texto: tipo == TipoOrden.paraLlevar
+                ? 'Nueva orden para llevar'
+                : 'Nuevo domicilio',
+            icono: Icono.plus,
+            color: Colores.fuego,
+            alTocar: () {
+              Navigator.of(hoja).pop();
+              abrirNuevaOrden(context, tipo, plano: plano);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaOrdenAbierta extends StatelessWidget {
+  const _FilaOrdenAbierta({required this.orden, required this.alTocar});
+
+  final Orden orden;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final nombre = orden.cliente ?? 'Sin nombre';
+    return Pulsable(
+      alTocar: alTocar,
+      color: Colores.superficie2,
+      radio: 14,
+      etiqueta: '${orden.codigo}, $nombre, ${cop(orden.total)}',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${orden.codigo} · $nombre',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Tipo.poppins(14, peso: Peso.semibold),
+                  ),
+                  Text(
+                    orden.direccion ?? tiempoMesa(orden.duracion),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Tipo.poppins(11, color: Colores.texto2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              cop(orden.total),
+              style: Tipo.bebas(22, color: Colores.dorado),
+            ),
+          ],
+        ),
       ),
     );
   }

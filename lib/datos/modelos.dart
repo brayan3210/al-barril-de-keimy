@@ -1,5 +1,10 @@
-/// Modelos de la app. En la fase 1 se respaldan con tablas de drift.
+/// Modelos que ven las pantallas. Los arman los repositorios a partir de
+/// las tablas de drift (`lib/datos/base/`).
 library;
+
+import 'base/tablas.dart';
+
+export 'base/tablas.dart' show TipoOrden, EstadoOrden, MetodoPago;
 
 enum EstadoMesa { libre, ocupada, porCobrar }
 
@@ -9,6 +14,7 @@ class Mesa {
     this.estado = EstadoMesa.libre,
     this.total = 0,
     this.tiempo = Duration.zero,
+    this.ordenId,
   });
 
   final int numero;
@@ -19,89 +25,86 @@ class Mesa {
 
   /// Tiempo desde que se abrió la cuenta.
   final Duration tiempo;
+
+  /// Orden abierta en la mesa (`null` si está libre).
+  final int? ordenId;
 }
 
-class Mesero {
-  const Mesero(this.nombre);
-
-  final String nombre;
-
-  String get inicial => nombre.substring(0, 1).toUpperCase();
-}
-
-enum TipoOrden {
-  mesa('Mesa'),
-  paraLlevar('Para llevar'),
-  domicilio('Domicilio');
-
-  const TipoOrden(this.etiqueta);
-
-  final String etiqueta;
-}
-
-enum Categoria {
-  alBarril('Al barril'),
-  cervezas('Cervezas'),
-  gaseosas('Gaseosas'),
-  promos('Promos');
-
-  const Categoria(this.etiqueta);
-
-  final String etiqueta;
-}
-
-class Producto {
-  const Producto(this.nombre, this.precio, this.categoria);
-
-  final String nombre;
-
-  /// Precio en pesos.
-  final int precio;
-  final Categoria categoria;
+extension EtiquetaTipoOrden on TipoOrden {
+  String get etiqueta => switch (this) {
+    TipoOrden.mesa => 'Mesa',
+    TipoOrden.paraLlevar => 'Para llevar',
+    TipoOrden.domicilio => 'Domicilio',
+  };
 }
 
 /// Un producto pedido, con su cantidad y notas para cocina.
 class LineaOrden {
   const LineaOrden({
-    required this.producto,
+    required this.itemId,
+    required this.productoId,
+    required this.nombre,
+    required this.precio,
     this.cantidad = 1,
     this.notas = const [],
     this.enviada,
+    this.envio,
   });
 
-  final Producto producto;
+  final int itemId;
+  final int productoId;
+
+  /// Nombre y precio del momento de la venta.
+  final String nombre;
+  final int precio;
+
+  /// Unidades vigentes (lo pedido menos lo anulado).
   final int cantidad;
   final List<String> notas;
 
   /// Hora en que salió a cocina; `null` si es nueva y no se ha enviado.
   final DateTime? enviada;
 
-  bool get esNueva => enviada == null;
-  int get total => producto.precio * cantidad;
+  /// Número de envío a cocina (1, 2…).
+  final int? envio;
 
-  LineaOrden copiar({int? cantidad, List<String>? notas}) => LineaOrden(
-    producto: producto,
-    cantidad: cantidad ?? this.cantidad,
-    notas: notas ?? this.notas,
-    enviada: enviada,
-  );
+  bool get esNueva => enviada == null;
+  int get total => precio * cantidad;
 }
 
 class Orden {
   const Orden({
+    required this.id,
     required this.numero,
-    required this.mesa,
+    required this.tipo,
     required this.mesero,
     required this.abierta,
     required this.duracion,
     required this.envios,
     required this.lineas,
+    this.mesa,
+    this.cliente,
+    this.telefono,
+    this.direccion,
+    this.valorDomicilio = 0,
     this.propina = 0,
+    this.personas,
+    this.pagado = 0,
+    this.porCobrar = false,
+    this.estado = EstadoOrden.abierta,
   });
 
+  final int id;
   final int numero;
-  final int mesa;
-  final Mesero mesero;
+  final TipoOrden tipo;
+  final int? mesa;
+  final String? cliente;
+  final String? telefono;
+  final String? direccion;
+  final int valorDomicilio;
+
+  /// Nombre de quien abrió la orden.
+  final String mesero;
   final DateTime abierta;
 
   /// Tiempo que lleva abierta.
@@ -111,24 +114,49 @@ class Orden {
   final int envios;
   final List<LineaOrden> lineas;
   final int propina;
+  final int? personas;
+
+  /// Suma de los pagos registrados.
+  final int pagado;
+  final bool porCobrar;
+  final EstadoOrden estado;
 
   /// `#0142`
   String get codigo => '#${numero.toString().padLeft(4, '0')}';
 
+  /// `Mesa 3`, `Para llevar #0145`, `Domicilio #0146`.
+  String get nombre => switch (tipo) {
+    TipoOrden.mesa => 'Mesa $mesa',
+    TipoOrden.paraLlevar => 'Para llevar $codigo',
+    TipoOrden.domicilio => 'Domicilio $codigo',
+  };
+
   int get subtotal => lineas.fold(0, (s, l) => s + l.total);
-  int get total => subtotal + propina;
+  int get total => subtotal + valorDomicilio + propina;
+  int get restante => total - pagado;
   List<LineaOrden> get nuevas => lineas.where((l) => l.esNueva).toList();
+  List<LineaOrden> get enCocina =>
+      lineas.where((l) => !l.esNueva && l.cantidad > 0).toList();
 }
 
 /// Una comanda en la cola de cocina.
 class Comanda {
   const Comanda({
+    required this.id,
+    required this.ordenId,
+    required this.envio,
     required this.titulo,
     required this.responsable,
     required this.espera,
+    required this.creada,
     required this.lineas,
     this.impresa,
+    this.lista,
   });
+
+  final int id;
+  final int ordenId;
+  final int envio;
 
   /// `MESA 7 · ENVÍO #1`, `PARA LLEVAR #0145`.
   final String titulo;
@@ -138,10 +166,14 @@ class Comanda {
 
   /// Tiempo desde que se envió.
   final Duration espera;
+  final DateTime creada;
   final List<LineaOrden> lineas;
 
-  /// Hora en que salió impresa; `null` si la impresora falló.
+  /// Hora en que salió impresa; `null` si no se ha impreso.
   final DateTime? impresa;
+
+  /// Hora en que cocina la marcó lista.
+  final DateTime? lista;
 
   bool get fallo => impresa == null;
 }

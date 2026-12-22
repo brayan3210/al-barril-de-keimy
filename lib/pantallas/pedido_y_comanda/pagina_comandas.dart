@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/marco.dart';
 import '../../app/rutas.dart';
+import '../../app/servicios.dart';
 import '../../core/formato/tiempo.dart';
 import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
@@ -10,24 +11,47 @@ import '../../core/widgets/botones.dart';
 import '../../core/widgets/encabezado.dart';
 import '../../core/widgets/formulario.dart';
 import '../../core/widgets/icono.dart';
+import '../../core/widgets/latido.dart';
 import '../../core/widgets/nav_inferior.dart';
 import '../../datos/modelos.dart';
-import '../../datos/muestra.dart';
+import '../../servicios/impresion/impresora.dart';
 
 enum _Filtro { pendientes, listas, todas }
 
-/// 13 · Comandas (cola de cocina).
+/// 13 · Comandas (cola de cocina del turno).
 ///
 /// «Reintentar» y «Reimprimir» abren 14. La comanda que no se imprimió va
-/// resaltada en naranja. El filtro y «Lista» cambian el estado de las
-/// comandas: se conectan en la fase 2, con la base local.
-class PaginaComandas extends StatelessWidget {
+/// resaltada en naranja. «Lista» la pasa a Listas (y se puede devolver).
+class PaginaComandas extends StatefulWidget {
   const PaginaComandas({super.key});
 
   @override
+  State<PaginaComandas> createState() => _PaginaComandasState();
+}
+
+class _PaginaComandasState extends State<PaginaComandas> {
+  var _filtro = _Filtro.pendientes;
+  late final _comandas = context.servicios.ordenes.verComandas();
+
+  @override
   Widget build(BuildContext context) {
-    final comandas = Muestra.comandas;
-    final pendientes = comandas.length;
+    return StreamBuilder<List<Comanda>>(
+      stream: _comandas,
+      builder: (context, foto) =>
+          Latido(hijo: (_) => _pantalla(foto.data ?? const [])),
+    );
+  }
+
+  Widget _pantalla(List<Comanda> todas) {
+    final pendientes = todas.where((c) => c.lista == null).toList();
+    final listas = todas.where((c) => c.lista != null).toList();
+    final visibles = switch (_filtro) {
+      _Filtro.pendientes => pendientes,
+      // Las listas más recientes primero.
+      _Filtro.listas => listas.reversed.toList(),
+      _Filtro.todas => todas,
+    };
+    final impresion = context.servicios.impresion;
 
     return MarcoConNav(
       pestana: Pestana.comandas,
@@ -35,34 +59,68 @@ class PaginaComandas extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
           Encabezado(
-            contexto: 'Cocina · $pendientes pendientes',
+            contexto: 'Cocina · ${pendientes.length} pendientes',
             titulo: 'COMANDAS',
-            derecha: const [
-              ChipAviso(
-                icono: Icono.bt,
-                tamanoIcono: 14,
-                texto: 'Impresora OK',
-                fondo: Colores.pagado12,
+            derecha: [
+              ListenableBuilder(
+                listenable: impresion,
+                builder: (_, _) => switch (impresion.estado) {
+                  EstadoImpresora.conectada => const ChipAviso(
+                    icono: Icono.bt,
+                    tamanoIcono: 14,
+                    texto: 'Impresora OK',
+                    fondo: Colores.pagado12,
+                  ),
+                  EstadoImpresora.elegida => const ChipAviso(
+                    icono: Icono.bt,
+                    tamanoIcono: 14,
+                    texto: 'Sin probar',
+                    color: Colores.dorado,
+                    fondo: Colores.dorado12,
+                  ),
+                  _ => const ChipAviso(
+                    icono: Icono.bt,
+                    tamanoIcono: 14,
+                    texto: 'Sin impresora',
+                    color: Colores.alerta,
+                    fondo: Colores.alerta14,
+                  ),
+                },
               ),
             ],
           ),
           const SizedBox(height: 6),
           Segmentado<_Filtro>.filtro(
             opciones: _Filtro.values,
-            valor: _Filtro.pendientes,
+            valor: _filtro,
             etiqueta: (f) => switch (f) {
-              _Filtro.pendientes => 'Pendientes · $pendientes',
-              _Filtro.listas => 'Listas · ${Muestra.comandasListas}',
+              _Filtro.pendientes => 'Pendientes · ${pendientes.length}',
+              _Filtro.listas => 'Listas · ${listas.length}',
               _Filtro.todas => 'Todas',
             },
-            alCambiar: (_) {},
+            alCambiar: (f) => setState(() => _filtro = f),
           ),
           const SizedBox(height: 6),
-          for (final (i, c) in comandas.indexed) ...[
+          if (visibles.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 24),
+              child: Text(
+                _filtro == _Filtro.pendientes
+                    ? 'Nada pendiente en cocina.'
+                    : 'Aún no hay comandas en este turno.',
+                textAlign: TextAlign.center,
+                style: Tipo.poppins(13, color: Colores.texto3),
+              ),
+            ),
+          for (final (i, c) in visibles.indexed) ...[
             if (i > 0) const SizedBox(height: 10),
             _TarjetaComanda(
               comanda: c,
-              alImprimir: () => context.push(Rutas.imprimirComanda),
+              alImprimir: () => context.push(Rutas.reimprimir(c.id)),
+              alLista: () => context.servicios.ordenes.marcarLista(
+                c.id,
+                lista: c.lista == null,
+              ),
             ),
           ],
         ],
@@ -72,10 +130,15 @@ class PaginaComandas extends StatelessWidget {
 }
 
 class _TarjetaComanda extends StatelessWidget {
-  const _TarjetaComanda({required this.comanda, required this.alImprimir});
+  const _TarjetaComanda({
+    required this.comanda,
+    required this.alImprimir,
+    required this.alLista,
+  });
 
   final Comanda comanda;
   final VoidCallback alImprimir;
+  final VoidCallback alLista;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +176,7 @@ class _TarjetaComanda extends StatelessWidget {
           for (final (i, l) in comanda.lineas.indexed) ...[
             if (i > 0) const SizedBox(height: 4),
             Text(
-              '${l.cantidad}×  ${l.producto.nombre}',
+              '${l.cantidad}×  ${l.nombre}',
               style: Tipo.poppins(14, peso: Peso.semibold),
             ),
             if (l.notas.isNotEmpty)
@@ -177,15 +240,24 @@ class _TarjetaComanda extends StatelessWidget {
                   alTocar: alImprimir,
                 ),
               const SizedBox(width: 6),
-              const _BotonComanda(
-                icono: Icono.check,
-                texto: 'Lista',
-                color: Colores.tinta,
-                fondo: Colores.pagado,
-                separacion: 4,
-                peso: Peso.bold,
-                alTocar: null,
-              ),
+              if (comanda.lista == null)
+                _BotonComanda(
+                  icono: Icono.check,
+                  texto: 'Lista',
+                  color: Colores.tinta,
+                  fondo: Colores.pagado,
+                  separacion: 4,
+                  peso: Peso.bold,
+                  alTocar: alLista,
+                )
+              else
+                _BotonComanda(
+                  icono: Icono.refresh,
+                  texto: 'Devolver',
+                  color: Colores.texto,
+                  borde: Colores.borde,
+                  alTocar: alLista,
+                ),
             ],
           ),
         ],
