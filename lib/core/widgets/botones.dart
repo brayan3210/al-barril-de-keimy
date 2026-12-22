@@ -34,7 +34,10 @@ class Pulsable extends StatelessWidget {
       borderRadius: BorderRadius.circular(radio),
       side: borde ?? BorderSide.none,
     );
+    // container: dentro de una lista, sin esto TalkBack lee el botón junto
+    // con el texto de al lado (p. ej. «Atrás» con el título).
     return Semantics(
+      container: true,
       button: alTocar != null,
       selected: seleccionado,
       label: etiqueta,
