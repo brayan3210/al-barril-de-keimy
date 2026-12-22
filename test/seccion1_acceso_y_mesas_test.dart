@@ -5,6 +5,8 @@ import 'package:al_barril_keimy/datos/modelos.dart';
 import 'package:al_barril_keimy/pantallas/acceso_y_mesas/hoja_nueva_orden.dart';
 import 'package:al_barril_keimy/pantallas/acceso_y_mesas/pagina_mesas.dart';
 import 'package:al_barril_keimy/pantallas/acceso_y_mesas/pagina_pin.dart';
+import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_revisar_orden.dart';
+import 'package:al_barril_keimy/pantallas/pedido_y_comanda/pagina_tomar_pedido.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,13 +62,13 @@ void main() {
       await tester.pumpWidget(appEn(Rutas.mesas));
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Mesa 1, libre')));
       await tester.pumpAndSettle();
-      expect(find.text('TOMAR PEDIDO'), findsOneWidget);
+      expect(find.byType(PaginaTomarPedido), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Atrás'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Mesa 2, ocupada')));
       await tester.pumpAndSettle();
-      expect(find.text('REVISAR ORDEN'), findsOneWidget);
+      expect(find.byType(PaginaRevisarOrden), findsOneWidget);
     });
 
     testWidgets('Domicilio abre la hoja y crear orden va a tomar pedido', (
@@ -85,7 +87,7 @@ void main() {
 
       await tester.tap(find.text('Crear orden y tomar pedido'));
       await tester.pumpAndSettle();
-      expect(find.text('TOMAR PEDIDO'), findsOneWidget);
+      expect(find.byType(PaginaTomarPedido), findsOneWidget);
     });
   });
 
