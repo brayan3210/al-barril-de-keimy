@@ -105,6 +105,22 @@ flutter test --update-goldens   # vuelve a generar las capturas tras un cambio a
 
 Las pruebas no tienen las fuentes del sistema: un carácter que no está en Poppins (como «→» en 07) sale como un cuadro en la captura, pero en el celular Android lo dibuja con su fuente del sistema.
 
+## Firma del APK
+
+El APK del negocio se firma con una llave propia que **no** está en el repositorio (regla reciclada de FoodTrack): sin esa llave no se pueden instalar actualizaciones encima de la app que ya está en el celular.
+
+- La llave vive en `%USERPROFILE%\AlBarril-firma\` (`al-barril.jks` y `key.properties` con la contraseña). Otra ruta se indica con la variable `AL_BARRIL_FIRMA`.
+- **Guarda una copia de esa carpeta** (por ejemplo, en una memoria USB). Si se pierde, hay que desinstalar la app del celular (y con ella sus datos) para instalar la nueva.
+- Sin la llave, `flutter build apk --release` se detiene con el aviso «Falta la llave de firma».
+- La huella SHA-1 de esta llave va en el cliente Android de Google Cloud (ver [05-google-y-drive.md](05-google-y-drive.md)).
+
+APK para el celular del negocio:
+
+```bash
+flutter build apk --release --dart-define-from-file=config/google.json
+# queda en build/app/outputs/flutter-apk/app-release.apk
+```
+
 ## Probar en el celular
 
 ```bash

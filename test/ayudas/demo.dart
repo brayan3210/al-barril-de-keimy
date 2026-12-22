@@ -23,6 +23,8 @@ Future<Servicios> serviciosDemo({DateTime? ahora}) async {
     reloj: RelojFijo(ahora ?? ahoraDemo),
     google: GoogleFalso(),
     impresora: ImpresoraFalsa(),
+    // En las pruebas el logo no se dibuja (necesita la GPU).
+    logo: () async => null,
   );
   await cargarDemo(s);
   await s.iniciar();
@@ -55,6 +57,7 @@ Future<void> cargarDemo(Servicios s) async {
     await s.usuarios.crearMesero(nombre, pinDemo);
   }
   await s.ajustes.poner(Clave.telefono, '300 000 0000');
+  await s.ajustes.poner(Clave.numeroNequi, '300 000 0000');
   await s.impresion.elegir(
     const DispositivoBt(nombre: 'PT-210', direccion: '66:22:B1:00:00:01'),
   );

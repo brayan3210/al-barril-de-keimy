@@ -55,11 +55,14 @@ El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 
 | Pantalla | Toque | Destino |
 | --- | --- | --- |
+| 05 Revisar orden | Propina sugerida | Hoja «Propina» |
 | 06 Efectivo | Atrás | 05 Revisar orden |
-| 06 Efectivo | Método Nequi · Método QR | 07 Nequi / QR |
-| 06 Efectivo | Confirmar pago | 08 Pago confirmado |
+| 06 Efectivo | Método Nequi · Método QR | 07 Nequi / QR (por lo que falta o la parte) |
+| 06 Efectivo | Confirmar pago (cubre lo que falta) | 08 Pago confirmado |
+| 06 Efectivo | Registrar abono (menos de lo que falta) | Se queda en 06 con lo que falta |
 | 07 Nequi / QR | Atrás | 06 Efectivo |
-| 07 Nequi / QR | Confirmar recibido | 08 Pago confirmado |
+| 07 Nequi / QR | Confirmar recibido (cubre lo que falta) | 08 Pago confirmado |
+| 07 Nequi / QR | Confirmar recibido (abono) | 06 Efectivo con lo que falta |
 | 08 Pago confirmado | Imprimir recibo · Compartir | 15 Imprimir recibo |
 | 08 Pago confirmado | Liberar mesa | 02 Mesas |
 | 15 Imprimir recibo | Atrás | 08 Pago confirmado |
@@ -76,6 +79,7 @@ El mesero solo ve **Mesas** y **Comandas**; el dueño ve las cinco.
 | 12 Ajustes | Usuarios y PIN | Usuarios y PIN (sin diseño en el Figma) |
 | 12 Ajustes | Mesas | Hoja «Mesas» (sin diseño en el Figma) |
 | 12 Ajustes | Datos del negocio | Datos del negocio (sin diseño en el Figma) |
+| 12 Ajustes | Medios de pago | Medios de pago (sin diseño en el Figma) |
 | 12 Ajustes | Cuenta del dueño | Hoja de sesión |
 | 16 Cerrar caja | Atrás | 09 Ventas |
 | 16 Cerrar caja | Cerrar turno | 16b Imprimir cierre |

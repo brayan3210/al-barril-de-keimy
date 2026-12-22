@@ -9,6 +9,7 @@ import '../../core/tema/colores.dart';
 import '../../core/tema/tipografia.dart';
 import '../../core/widgets/botones.dart';
 import '../../core/widgets/encabezado.dart';
+import '../../core/widgets/hoja_inferior.dart';
 import '../../core/widgets/icono.dart';
 import '../../core/widgets/latido.dart';
 import '../../datos/modelos.dart';
@@ -60,6 +61,35 @@ class _PaginaRevisarOrdenState extends State<PaginaRevisarOrden> {
     await s.ordenes.editarNuevo(l.itemId, cantidad: r.cantidad, notas: r.notas);
   }
 
+  /// Propina voluntaria: sin propina, 10 % u otro valor.
+  Future<void> _propina(Orden o) async {
+    final diez = (o.subtotal * 0.1 / 100).round() * 100;
+    final elegida = await mostrarHoja<int>(
+      context,
+      (hoja) => CuerpoHoja(
+        titulo: 'PROPINA',
+        hijos: [
+          Text(
+            'Es voluntaria y se suma al total de la cuenta.',
+            style: Tipo.poppins(13, color: Colores.texto2),
+          ),
+          BotonContorno(
+            texto: 'Sin propina',
+            alTocar: () => Navigator.of(hoja).pop(0),
+          ),
+          BotonContorno(
+            texto: '10 % · ${cop(diez)}',
+            color: Colores.dorado,
+            colorBorde: Colores.dorado,
+            alTocar: () => Navigator.of(hoja).pop(diez),
+          ),
+        ],
+      ),
+    );
+    if (elegida == null || !mounted) return;
+    await context.servicios.ordenes.ponerPropina(o.id, elegida);
+  }
+
   Widget _pantalla(Orden o) {
     final nuevos = o.nuevas.length;
 
@@ -90,7 +120,7 @@ class _PaginaRevisarOrdenState extends State<PaginaRevisarOrden> {
                     _TarjetaLinea(linea: l, alTocar: () => _tocarLinea(l)),
                   ],
                   const SizedBox(height: 14),
-                  _Totales(orden: o),
+                  _Totales(orden: o, alPropina: () => _propina(o)),
                 ],
               ),
             ),
@@ -117,7 +147,7 @@ class _PaginaRevisarOrdenState extends State<PaginaRevisarOrden> {
                     colorBorde: Colores.dorado,
                     tamanoTexto: 16,
                     peso: Peso.semibold,
-                    alTocar: () => context.push(Rutas.cobrar),
+                    alTocar: () => context.push(Rutas.cobrarDe(o.id)),
                   ),
                 ],
               ),
@@ -327,9 +357,10 @@ class _TarjetaLinea extends StatelessWidget {
 }
 
 class _Totales extends StatelessWidget {
-  const _Totales({required this.orden});
+  const _Totales({required this.orden, required this.alPropina});
 
   final Orden orden;
+  final VoidCallback alPropina;
 
   @override
   Widget build(BuildContext context) {
@@ -355,7 +386,16 @@ class _Totales extends StatelessWidget {
             fila('Domicilio', cop(orden.valorDomicilio)),
             const SizedBox(height: 8),
           ],
-          fila('Propina sugerida (opcional)', cop(orden.propina)),
+          Semantics(
+            button: true,
+            label: 'Propina sugerida, ${cop(orden.propina)}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: alPropina,
+              behavior: HitTestBehavior.opaque,
+              child: fila('Propina sugerida (opcional)', cop(orden.propina)),
+            ),
+          ),
           const SizedBox(height: 8),
           const Divider(height: 1, thickness: 1, color: Colores.borde),
           const SizedBox(height: 8),

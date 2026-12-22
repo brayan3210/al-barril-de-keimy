@@ -14,6 +14,7 @@ import '../../core/widgets/icono.dart';
 import '../../core/widgets/nav_inferior.dart';
 import '../../datos/base/base_datos.dart';
 import '../../datos/muestra.dart';
+import '../../datos/repos/repo_ajustes.dart';
 import '../acceso_y_mesas/hoja_sesion.dart';
 import '../../servicios/impresion/impresora.dart';
 import 'hoja_impresora.dart';
@@ -92,12 +93,13 @@ class _PaginaAjustesState extends State<PaginaAjustes> {
                         : _BotonProbar(alTocar: () => probarImpresora(context)),
                   ),
                 ),
-                const _Opcion(
+                _Opcion(
                   icono: Icono.qr,
                   color: Colores.nequi,
                   fondo: Colores.nequi14,
                   titulo: 'Medios de pago',
-                  detalle: 'Nequi ${Muestra.telefonoNegocio} · QR cargado',
+                  detalle: r.detalleMedios,
+                  alTocar: () => context.push(Rutas.mediosPago),
                 ),
                 _Opcion(
                   icono: Icono.users,
@@ -139,6 +141,7 @@ class _Resumen {
     required this.meseros,
     required this.productos,
     required this.mesas,
+    this.ajustes = const {},
   });
 
   static const vacio = _Resumen(
@@ -152,6 +155,17 @@ class _Resumen {
   final List<Usuario> meseros;
   final int productos;
   final int mesas;
+  final Map<String, String> ajustes;
+
+  /// `Nequi 300 000 0000 · QR cargado`.
+  String get detalleMedios {
+    final numero = ajustes[Clave.numeroNequi] ?? '';
+    final qr =
+        (ajustes[Clave.qrNequi] ?? '').isNotEmpty ||
+        (ajustes[Clave.qrBancolombia] ?? '').isNotEmpty;
+    return '${numero.isEmpty ? 'Nequi sin número' : 'Nequi $numero'} · '
+        '${qr ? 'QR cargado' : 'sin QR'}';
+  }
 
   /// `Keimy (dueño) · Andrés (mesero)` o `… · 3 meseros`.
   String get detalleUsuarios {
@@ -169,19 +183,25 @@ class _Resumen {
     final duenio = s.usuarios.verDuenio();
     final meseros = s.usuarios.verMeseros();
     final productos = s.db.select(s.db.productos).watch();
-    final ajustes = s.ajustes.verEntero('mesas.numero');
+    final ajustes = s.ajustes.verTodos();
     Usuario? d;
     var m = <Usuario>[];
     var p = 0;
-    var n = 0;
+    var a = <String, String>{};
     final cambios = alCambiarCualquiera([
       duenio.map((v) => d = v),
       meseros.map((v) => m = v),
       productos.map((v) => p = v.where((x) => x.activo).length),
-      ajustes.map((v) => n = v),
+      ajustes.map((v) => a = v),
     ]);
     await for (final _ in cambios) {
-      yield _Resumen(duenio: d, meseros: m, productos: p, mesas: n);
+      yield _Resumen(
+        duenio: d,
+        meseros: m,
+        productos: p,
+        mesas: int.tryParse(a[Clave.numeroMesas] ?? '') ?? 0,
+        ajustes: a,
+      );
     }
   }
 }

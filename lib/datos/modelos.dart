@@ -2,7 +2,7 @@
 /// las tablas de drift (`lib/datos/base/`).
 library;
 
-import 'base/tablas.dart';
+import 'base/base_datos.dart';
 
 export 'base/tablas.dart' show TipoOrden, EstadoOrden, MetodoPago;
 
@@ -90,6 +90,8 @@ class Orden {
     this.propina = 0,
     this.personas,
     this.pagado = 0,
+    this.pagos = const [],
+    this.cerrada,
     this.porCobrar = false,
     this.estado = EstadoOrden.abierta,
   });
@@ -118,6 +120,12 @@ class Orden {
 
   /// Suma de los pagos registrados.
   final int pagado;
+
+  /// Pagos en el orden en que se hicieron (efectivo, Nequi, QR).
+  final List<Pago> pagos;
+
+  /// Hora en que se cobró o se anuló.
+  final DateTime? cerrada;
   final bool porCobrar;
   final EstadoOrden estado;
 
