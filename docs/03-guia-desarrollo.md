@@ -36,7 +36,6 @@ lib/
                             vista de impresión, nav
   datos/                    modelos y datos de muestra (→ repositorios drift en fase 1)
   pantallas/
-    pagina_pendiente.dart   marcador de pantallas que llegan en otra sección
     sistema_visual/         sección 0 (hoja de referencia)
     acceso_y_mesas/         sección 1
     pedido_y_comanda/       sección 2
